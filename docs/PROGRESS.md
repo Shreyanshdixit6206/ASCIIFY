@@ -1,8 +1,8 @@
 # Progress — ASCIIFY
 
-- **Last updated:** 2026-12-10T22:08:00+05:30
-- **Current phase:** P0 (Complete — awaiting user review/approval to start P1)
-- **Overall status:** P0 done (`100%`), P1–P6 queued (`TODO`)
+- **Last updated:** 2026-12-10T22:22:00+05:30
+- **Current phase:** P1 (Complete — awaiting user review/approval to start P2)
+- **Overall status:** P0–P1 done (`2/7` phases), P2–P6 queued (`TODO`)
 
 ---
 
@@ -24,7 +24,7 @@
 | P1-01 | Implement alpha compositing onto active terminal surface background and Rec. 709 luminance | DONE | `src/converter/luminance.ts` | `tests/unit/luminance.test.ts` (`5/5`) | Composite onto `#141416` dark / `#FFFFFF` light (`D-002`) |
 | P1-02 | Implement brightness, contrast, internal gamma, and invert tone adjustments | DONE | `src/converter/adjust.ts` | `tests/unit/adjust.test.ts` (`6/6`) | Gamma internal only, default `1.0` (`D-008`) |
 | P1-03 | Implement all 6 built-in ramps, custom ramp dedup/validation, and density mapping | DONE | `src/converter/ramps.ts` | `tests/unit/ramps.test.ts` (`4/4`) | `binary: "10 "` (`D-005`), theme-aware polarity (`D-001`) |
-| P1-04 | Implement aspect-corrected dimensions (`0.5` factor, max `300` rows) and full pure conversion pipeline | TODO | `src/converter/convert.ts` | `tests/unit/convert.test.ts` (planned) | Target `>= 90%` Vitest coverage on `src/converter/` |
+| P1-04 | Implement aspect-corrected dimensions (`0.5` factor, max `300` rows) and full pure conversion pipeline | DONE | `src/converter/convert.ts` | `tests/unit/convert.test.ts` (`8/8`), `vitest --coverage` (`99.48%` stmts) | `99.48%` statement / `100%` function coverage on implemented `src/converter/` |
 
 ---
 
@@ -85,8 +85,8 @@
 
 ## Acceptance Checklist (from `PROJECT.md` Section 10)
 
-- [ ] Black image -> darkest char everywhere; white -> spaces *(per `D-001`: dark theme maps black -> spaces and white -> densest char; light theme maps black -> densest char and white -> spaces)* — *Pending P1*
-- [ ] Portrait and landscape photos keep correct proportions — *Pending P1/P2*
+- [x] Black image -> darkest char everywhere; white -> spaces *(per `D-001`: dark theme maps black -> spaces and white -> densest char; light theme maps black -> densest char and white -> spaces)* — *Verified by `tests/unit/convert.test.ts` and `tests/unit/ramps.test.ts`*
+- [ ] Portrait and landscape photos keep correct proportions — *Partial: `computeTargetDimensions` (`0.5` factor, `300` row cap) verified in `tests/unit/convert.test.ts`; browser EXIF upload verification pending P2*
 - [ ] No horizontal scroll at 320, 375, 768, 1440, 2560px — *Partial: P0 scaffold verified in `tests/e2e/smoke.spec.ts` (`5/5` passed); full UI + ASCII output verification pending P2–P6*
 - [ ] 4000px image converts < 200 ms at 120 cols — *Pending P3*
 - [ ] Live mode >= 24 fps at 100 cols on desktop Chrome *(manual check per `D-009`)* — *Pending P4*
