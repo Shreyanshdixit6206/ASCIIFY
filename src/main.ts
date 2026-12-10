@@ -30,7 +30,13 @@ import { createLiveRecorder } from './live/recorder';
 import { createSettingsStore, type AppSettings } from './state';
 import { createControlsPanel, createLiveControls } from './ui/controls';
 import { createDropzone } from './ui/dropzone';
-import { downloadBlob } from './ui/export';
+import {
+  copyAsciiToClipboard,
+  createExportBar,
+  downloadBlob,
+  exportPngFile,
+  exportTxtFile,
+} from './ui/export';
 import { createTabs, type AppTab } from './ui/tabs';
 import { createTerminal } from './ui/terminal';
 import { createToastHost } from './ui/toast';
@@ -230,7 +236,7 @@ function bootstrap(): void {
     throw new Error('Missing #app root element.');
   }
 
-  const store = createSettingsStore(window.localStorage, window.innerWidth, 'dark');
+  const store = createSettingsStore(window.localStorage, window.innerWidth);
   document.documentElement.setAttribute('data-theme', store.get().theme);
 
   const shell = document.createElement('div');
@@ -251,7 +257,26 @@ function bootstrap(): void {
   subtitle.textContent = 'Image & Webcam to Terminal ASCII';
 
   brand.append(title, subtitle);
-  header.append(brand);
+
+  const headerActions = document.createElement('div');
+  headerActions.className = 'header-actions';
+
+  const themeBtn = document.createElement('button');
+  themeBtn.type = 'button';
+  themeBtn.className = 'theme-toggle-btn';
+
+  function syncThemeButton(theme: 'dark' | 'light'): void {
+    themeBtn.textContent = theme === 'dark' ? 'Theme: Dark' : 'Theme: Light';
+    themeBtn.setAttribute(
+      'aria-label',
+      theme === 'dark' ? 'Theme: Dark, switch to light' : 'Theme: Light, switch to dark',
+    );
+    themeBtn.setAttribute('aria-pressed', theme === 'light' ? 'true' : 'false');
+  }
+  syncThemeButton(store.get().theme);
+
+  headerActions.append(themeBtn);
+  header.append(brand, headerActions);
 
   const workspace = document.createElement('main');
   workspace.className = 'app-workspace';
@@ -269,10 +294,46 @@ function bootstrap(): void {
 
   let activeTab: AppTab = 'upload';
   let activeImage: { bitmap: ImageBitmap; fileName: string } | null = null;
+  let latestResult: ConversionResult | null = null;
+  let latestSourceName: string | undefined;
   let latestLiveResult: ConversionResult | null = null;
   let debounceTimer: number | null = null;
   let liveMirror = true;
   let liveFpsCap: FpsCap = 24;
+
+  const exportBar = createExportBar({
+    onCopy: () => {
+      void handleCopy();
+    },
+    onDownloadTxt: () => {
+      handleDownloadTxt();
+    },
+    onDownloadPng: () => {
+      void handleDownloadPng();
+    },
+  });
+
+  async function handleCopy(): Promise<void> {
+    if (!latestResult?.text) return;
+    const ok = await copyAsciiToClipboard(latestResult.text);
+    toast.show(ok ? 'Copied' : 'Copy failed');
+  }
+
+  function handleDownloadTxt(): void {
+    if (!latestResult?.text) return;
+    exportTxtFile(latestResult.text, latestSourceName);
+    toast.show('Downloaded .txt');
+  }
+
+  async function handleDownloadPng(): Promise<void> {
+    if (!latestResult?.text) return;
+    try {
+      await exportPngFile(latestResult, store.get().theme, latestSourceName);
+      toast.show('Downloaded .png');
+    } catch {
+      toast.show('Failed to export PNG');
+    }
+  }
 
   const workerClient = new AsciiWorkerClient((crashMessage) => {
     terminal.renderError(crashMessage);
@@ -309,6 +370,9 @@ function bootstrap(): void {
     },
     onFrame: (result, fps) => {
       latestLiveResult = result;
+      latestResult = result;
+      latestSourceName = 'asciify-live';
+      exportBar.setEnabled(true);
       terminal.renderAscii({
         text: result.text,
         cols: result.cols,
@@ -431,6 +495,9 @@ function bootstrap(): void {
       }
 
       terminal.element.dataset.convertMs = response.durationMs.toFixed(2);
+      latestResult = response.result;
+      latestSourceName = currentFile;
+      exportBar.setEnabled(true);
       terminal.renderAscii({
         text: response.result.text,
         cols: response.result.cols,
@@ -472,6 +539,8 @@ function bootstrap(): void {
         void renderActiveImage(true);
       },
       onError: (message) => {
+        latestResult = null;
+        exportBar.setEnabled(false);
         terminal.renderError(message);
       },
     },
@@ -483,6 +552,8 @@ function bootstrap(): void {
   const tabs = createTabs((nextTab) => {
     activeTab = nextTab;
     if (nextTab === 'live') {
+      latestResult = null;
+      exportBar.setEnabled(false);
       controlsPanel.setLiveMode(true);
       controlsPanel.sourceSlot.replaceChildren(liveControls.element);
       terminal.renderEmpty('~/asciify — live · ready');
@@ -493,18 +564,62 @@ function bootstrap(): void {
       if (activeImage) {
         void renderActiveImage(false);
       } else {
+        latestResult = null;
+        exportBar.setEnabled(false);
         terminal.renderEmpty();
       }
     }
   });
 
   controlsPanel.tabsSlot.append(tabs.element);
+  controlsPanel.exportSlot.append(exportBar.element);
   panelHost.append(controlsPanel.element);
+
+  const onThemeClick = (): void => {
+    const nextTheme = store.get().theme === 'dark' ? 'light' : 'dark';
+    store.update({ theme: nextTheme });
+  };
+  themeBtn.addEventListener('click', onThemeClick);
 
   store.subscribe((next) => {
     document.documentElement.setAttribute('data-theme', next.theme);
+    syncThemeButton(next.theme);
     scheduleDebouncedRender();
   });
+
+  const onGlobalKeyDown = (event: KeyboardEvent): void => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const target = event.target as HTMLElement | null;
+    if (
+      target &&
+      (target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT' ||
+        target.isContentEditable)
+    ) {
+      return;
+    }
+
+    const key = event.key.toLowerCase();
+    if (key === 'c') {
+      void handleCopy();
+    } else if (key === 's') {
+      handleDownloadTxt();
+    } else if (key === 'i') {
+      store.update({ invert: !store.get().invert });
+    } else if (key === 'l') {
+      if (activeTab === 'live') {
+        tabs.setActiveTab('upload');
+      } else {
+        tabs.setActiveTab('live');
+      }
+    } else if (event.key === 'Escape') {
+      if (camera.isActive() || liveLoop.isRunning()) {
+        stopLiveSession(true);
+      }
+    }
+  };
+  window.addEventListener('keydown', onGlobalKeyDown);
 
   workspace.append(panelHost, terminalHost);
   shell.append(header, workspace, camera.videoElement, toast.element);
@@ -530,10 +645,10 @@ function bootstrap(): void {
       activeImage = null;
     }
     document.removeEventListener('visibilitychange', onVisibilityChange);
+    window.removeEventListener('keydown', onGlobalKeyDown);
+    themeBtn.removeEventListener('click', onThemeClick);
     workerClient.destroy();
   });
 }
 
 bootstrap();
-
-// TODO(P5-03): Wire theme toggle and guarded keyboard shortcuts (C, S, I, L, Esc).

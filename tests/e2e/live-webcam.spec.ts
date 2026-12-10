@@ -55,7 +55,7 @@ test.describe('Phase 4 — Live Webcam Mode', () => {
     expect(download.suggestedFilename()).toMatch(/^asciify-live\.(webm|mp4)$/);
 
     // Capture snapshot -> stops stream & switches to Upload mode
-    await page.getByRole('button', { name: 'Capture snapshot' }).click();
+    await page.getByRole('button', { name: /Snapshot/i }).click();
     await expect(page.locator('.terminal-title')).toHaveText('~/asciify — snapshot.png');
     await expect(page.getByRole('tab', { name: 'Upload' })).toHaveAttribute('aria-selected', 'true');
 

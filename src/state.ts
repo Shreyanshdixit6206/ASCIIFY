@@ -144,11 +144,23 @@ function writeStoredSettings(
   }
 }
 
+/** Returns system color scheme preference ('light' or 'dark', defaulting to 'dark'). */
+export function getPreferredTheme(): ThemeMode {
+  if (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-color-scheme: light)').matches
+  ) {
+    return 'light';
+  }
+  return 'dark';
+}
+
 /** Creates a reactive settings store backed by localStorage. */
 export function createSettingsStore(
   storage: Storage | null = typeof window !== 'undefined' ? window.localStorage : null,
   viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1024,
-  defaultTheme: ThemeMode = 'dark',
+  defaultTheme: ThemeMode = getPreferredTheme(),
 ): SettingsStore {
   let current = readStoredSettings(storage, viewportWidth, defaultTheme);
   const listeners = new Set<SettingsListener>();

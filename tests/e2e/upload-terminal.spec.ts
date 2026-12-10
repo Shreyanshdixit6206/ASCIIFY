@@ -25,7 +25,7 @@ test.describe('Phase 2 — Upload, Terminal & Responsive Layout', () => {
         await expect(handle).toHaveAttribute('aria-expanded', 'true');
       }
 
-      const sampleBtn = page.getByRole('button', { name: 'Load sample image' });
+      const sampleBtn = page.getByRole('button', { name: 'Try sample image' });
       await expect(sampleBtn).toBeVisible();
       await sampleBtn.click();
 
@@ -110,7 +110,7 @@ test.describe('Phase 2 — Upload, Terminal & Responsive Layout', () => {
     await expect(zoomReset).toHaveText('1x');
 
     // Fullscreen toggle
-    const fsBtn = page.getByRole('button', { name: /fullscreen/i });
+    const fsBtn = page.getByRole('button', { name: /full\s*screen/i });
     await fsBtn.click();
     await expect
       .poll(async () =>
@@ -134,7 +134,7 @@ test.describe('Phase 2 — Upload, Terminal & Responsive Layout', () => {
 
     await handle.click();
     const sampleBtnBox = await page
-      .getByRole('button', { name: 'Load sample image' })
+      .getByRole('button', { name: 'Try sample image' })
       .boundingBox();
     expect(sampleBtnBox?.height ?? 0).toBeGreaterThanOrEqual(44);
 

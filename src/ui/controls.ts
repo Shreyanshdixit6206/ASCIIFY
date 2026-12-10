@@ -52,7 +52,7 @@ export function createLiveControls(callbacks: LiveControlsCallbacks): LiveContro
   snapshotBtn.className = 'btn btn-secondary';
   snapshotBtn.textContent = 'Snapshot';
   snapshotBtn.disabled = true;
-  snapshotBtn.setAttribute('aria-label', 'Capture snapshot');
+  snapshotBtn.setAttribute('aria-label', 'Snapshot current frame');
 
   const recordBtn = document.createElement('button');
   recordBtn.type = 'button';
@@ -174,7 +174,6 @@ export function createControlsPanel(
   handleBtn.type = 'button';
   handleBtn.className = 'sheet-handle-bar';
   handleBtn.setAttribute('aria-expanded', 'false');
-  handleBtn.setAttribute('aria-label', 'Toggle upload and controls sheet');
 
   const grabber = document.createElement('span');
   grabber.className = 'sheet-grabber';

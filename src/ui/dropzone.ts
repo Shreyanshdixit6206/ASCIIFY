@@ -119,13 +119,13 @@ export function createDropzone(
   zone.className = 'dropzone';
   zone.setAttribute('role', 'button');
   zone.setAttribute('tabindex', '0');
-  zone.setAttribute('aria-label', 'Upload image by dropping, browsing, or pasting');
 
   const input = document.createElement('input');
   input.type = 'file';
   input.className = 'sr-only';
+  input.tabIndex = -1;
   input.accept = ACCEPTED_IMAGE_MIME_TYPES.join(',');
-  input.setAttribute('aria-label', 'Choose image file');
+  input.setAttribute('aria-hidden', 'true');
 
   const primaryText = document.createElement('span');
   primaryText.className = 'dropzone-primary';
@@ -135,15 +135,14 @@ export function createDropzone(
   secondaryText.className = 'dropzone-hint';
   secondaryText.textContent = 'JPG, PNG, WebP, GIF · max 20 MB';
 
-  zone.append(primaryText, secondaryText, input);
+  zone.append(primaryText, secondaryText);
 
   const sampleBtn = document.createElement('button');
   sampleBtn.type = 'button';
   sampleBtn.className = 'btn btn-secondary dropzone-sample-btn';
   sampleBtn.textContent = 'Try sample image';
-  sampleBtn.setAttribute('aria-label', 'Load sample image');
 
-  root.append(zone, sampleBtn);
+  root.append(zone, input, sampleBtn);
 
   let dragCounter = 0;
 

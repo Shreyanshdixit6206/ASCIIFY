@@ -7,7 +7,7 @@ test.describe('Phase 3 — Controls, Web Worker & Performance', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
 
-    await page.getByRole('button', { name: 'Load sample image' }).click();
+    await page.getByRole('button', { name: 'Try sample image' }).click();
     await expect(page.locator('.terminal-ascii')).toBeVisible();
     await page.waitForTimeout(300);
 

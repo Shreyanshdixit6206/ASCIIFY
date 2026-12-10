@@ -115,7 +115,7 @@ export function createTerminal(): TerminalController {
   fullscreenBtn.type = 'button';
   fullscreenBtn.className = 'terminal-icon-btn';
   fullscreenBtn.textContent = 'Full';
-  fullscreenBtn.setAttribute('aria-label', 'Toggle fullscreen terminal');
+  fullscreenBtn.setAttribute('aria-label', 'Full screen terminal');
   fullscreenBtn.setAttribute('aria-pressed', 'false');
 
   actions.append(zoomGroup, fullscreenBtn);
@@ -279,7 +279,7 @@ export function createTerminal(): TerminalController {
     fullscreenBtn.textContent = active ? 'Exit' : 'Full';
     fullscreenBtn.setAttribute(
       'aria-label',
-      active ? 'Exit fullscreen terminal' : 'Toggle fullscreen terminal',
+      active ? 'Exit full screen terminal' : 'Full screen terminal',
     );
   }
 

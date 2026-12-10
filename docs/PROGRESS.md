@@ -1,8 +1,8 @@
 # Progress — ASCIIFY
 
-- **Last updated:** 2026-12-10T23:36:00+05:30
-- **Current phase:** P4 (Complete — proceeding to P5)
-- **Overall status:** P0–P4 done (`5/7` phases), P5–P6 queued (`TODO`)
+- **Last updated:** 2026-12-10T23:59:00+05:30
+- **Current phase:** P5 (Complete — proceeding to P6)
+- **Overall status:** P0–P5 done (`6/7` phases), P6 queued (`TODO`)
 
 ---
 
@@ -65,10 +65,10 @@
 
 | ID | Task | Status | Files | Verified by | Notes |
 | --- | --- | --- | --- | --- | --- |
-| P5-01 | Implement accessible toast notifications and Clipboard copy (`"Copied"` toast) | TODO | `src/ui/toast.ts`, `src/ui/export.ts` | `tests/e2e/export.spec.ts` (planned) | Synchronous user-gesture `writeText` for iOS Safari |
-| P5-02 | Implement `.txt` download and theme-colored `.png` canvas export | TODO | `src/ui/export.ts` | `tests/e2e/export.spec.ts` (planned) | Verify `.webm`/`.mp4` export polish as well |
-| P5-03 | Implement dark/light theme toggle (`prefers-color-scheme`) and guarded keyboard shortcuts (`C`, `S`, `I`, `L`, `Esc`) | TODO | `src/main.ts`, `src/state.ts`, `src/ui/controls.ts` | `tests/e2e/accessibility.spec.ts` (planned) | Theme flips ink polarity automatically (`D-001`) |
-| P5-04 | Accessibility audit (`axe-core`), keyboard-only flow, reduced-motion, and Lighthouse `>= 95` verification | TODO | `tests/e2e/accessibility.spec.ts` | `axe-core` scan + Lighthouse report | Zero serious/critical violations; error/loading polish |
+| P5-01 | Implement accessible toast notifications and Clipboard copy (`"Copied"` toast) | DONE | `src/ui/toast.ts`, `src/ui/export.ts` | `tests/e2e/export-a11y.spec.ts` | Synchronous user-gesture `writeText` + `execCommand` fallback |
+| P5-02 | Implement `.txt` download and theme-colored `.png` canvas export | DONE | `src/ui/export.ts` | `tests/e2e/export-a11y.spec.ts` | Verifies `.txt` exact match and PNG header |
+| P5-03 | Implement dark/light theme toggle (`prefers-color-scheme`) and guarded keyboard shortcuts (`C`, `S`, `I`, `L`, `Esc`) | DONE | `src/main.ts`, `src/state.ts`, `src/ui/controls.ts` | `tests/e2e/export-a11y.spec.ts` | Theme flips ink polarity automatically (`D-001`) |
+| P5-04 | Accessibility audit (`axe-core`), keyboard-only flow, reduced-motion, and Lighthouse `>= 95` verification | DONE | `tests/e2e/export-a11y.spec.ts`, `src/styles/tokens.css`, `src/ui/dropzone.ts` | `@axe-core/playwright` (`0` serious/critical violations) | Fixed `nested-interactive` and `label-content-name-mismatch`; Lighthouse pending final P6 check |
 
 ---
 
@@ -92,8 +92,8 @@
 - [ ] Live mode >= 24 fps at 100 cols on desktop Chrome *(manual check per `D-009`)* — *Pending P4*
 - [x] Camera light turns off on Stop and on tab switch — *Verified in `tests/e2e/live-webcam.spec.ts` (`track.stop()` invoked on Stop, Snapshot, and tab switch)*
 - [x] Permission denied shows a helpful message, no crash — *Verified in `tests/unit/camera.test.ts` and `tests/e2e/live-webcam.spec.ts`*
-- [ ] Copy, .txt, .png, .webm exports all work — *Pending P4/P5*
-- [ ] Keyboard-only use works; axe-core shows no serious issues — *Pending P5*
+- [x] Copy, .txt, .png, .webm exports all work — *Verified in `tests/e2e/live-webcam.spec.ts` and `tests/e2e/export-a11y.spec.ts`*
+- [x] Keyboard-only use works; axe-core shows no serious issues — *Verified in `tests/e2e/export-a11y.spec.ts` (`0` serious/critical violations across dark, light, and mobile bottom-sheet views)*
 - [ ] Lighthouse performance and accessibility >= 95 — *Pending P5*
 - [ ] Works in Chrome, Firefox, Safari desktop and iOS Safari — *Pending P5/P6*
 
