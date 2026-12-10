@@ -15,11 +15,11 @@
 - **Unit tests (`vitest run --coverage`):** `10` files, `39/39` tests passing (`99.22%` statements, `100%` functions, `99.16%` lines across `src/converter/`).
 - **E2E tests (`playwright test`):** `6` files, `19/19` tests passing across `320px`, `375px`, `768px`, `1440px`, and `2560px`, including `@axe-core/playwright` (`0` serious/critical violations) and `4000x3000` worker benchmark (`19.3 ms` worker time).
 - **Open `TODO(` markers in `src/`:** None (`0` remaining).
-- **Git state:** `main` has all seven local phase tags; `origin` points to `https://github.com/Shreyanshdixit6206/ASCIIFY.git`. Local commit `46fb051` records the webcam verification update. The destination reported no refs before the push attempt; pushing was blocked because GitHub credentials are not available in this environment. No remote branch or tags have been verified as published.
+- **Git state:** `main` has all seven local phase tags; `origin` points to `https://github.com/Shreyanshdixit6206/ASCIIFY.git`. Commits `46fb051` and `f719bd7` are local. The destination reported no refs before the push attempt; push attempts failed because the available GitHub credential was rejected and this environment cannot open an interactive sign-in prompt. No remote branch or tags have been verified as published.
 - **Vercel readiness:** The project is a standard Vite static app. Vercel can auto-detect it with `npm run build` and output directory `dist`; no extra Vercel configuration is needed.
 
 ## 3. EXACT next step
-1. Complete GitHub authentication for the configured `origin`, then push `main` and all phase tags with `git push -u origin main --tags`.
+1. Sign in to GitHub through VS Code or Git Credential Manager, then push `main` and all phase tags with `git push -u origin main --tags`.
 2. Import the GitHub repository into Vercel; verify the detected Vite build command (`npm run build`) and output directory (`dist`), then deploy.
 3. Run manual `>= 24 fps` live webcam check on a physical camera (`npm run dev` -> `Go live` -> `Start camera` at `100` cols per `D-009`). The latest integrated-browser attempt measured `17 fps` at `100` cols on 2026-12-11, so a physical-device pass remains pending.
 4. Run Lighthouse Performance & Accessibility and cross-browser checks on Firefox / Desktop Safari / iOS Safari.
