@@ -52,7 +52,8 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background-color: var(--border);
+  background-color: var(--muted);
+  opacity: 0.45;
   display: inline-block;
 }
 
@@ -199,6 +200,15 @@
   white-space: pre;
   color: var(--text);
   user-select: text;
+  display: block;
+}
+
+.terminal-ascii[hidden],
+.terminal-color-canvas[hidden] {
+  display: none;
+}
+
+.terminal-color-canvas {
   display: block;
 }
 

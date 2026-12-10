@@ -8,6 +8,7 @@ export interface TerminalRenderOptions {
   readonly text: string;
   readonly cols: number;
   readonly rows: number;
+  readonly colors?: Uint8ClampedArray;
   readonly title?: string;
   readonly animate?: boolean;
   readonly isLive?: boolean;
@@ -153,12 +154,16 @@ export function createTerminal(): TerminalController {
   preEl.className = 'terminal-ascii';
   preEl.setAttribute('aria-label', 'Generated ASCII art');
 
+  const colorCanvas = document.createElement('canvas');
+  colorCanvas.className = 'terminal-color-canvas';
+  colorCanvas.setAttribute('aria-label', 'Generated color ASCII art');
+  colorCanvas.hidden = true;
+
   const outputCursor = document.createElement('span');
   outputCursor.className = 'terminal-cursor';
   outputCursor.setAttribute('aria-hidden', 'true');
 
-  // TODO(P6-03): Add canvas-based Color ASCII renderer inside outputWrap.
-  outputWrap.append(preEl, outputCursor);
+  outputWrap.append(preEl, colorCanvas, outputCursor);
   viewport.append(emptyEl, errorEl, outputWrap);
   body.append(viewport, scanlines);
   windowEl.append(titlebar, body);
@@ -168,6 +173,12 @@ export function createTerminal(): TerminalController {
   let glyphRatio = measureMonospaceGlyphRatio();
   let revealRafId: number | null = null;
   let isCssFullscreen = false;
+  let activeColorFrame: {
+    readonly text: string;
+    readonly cols: number;
+    readonly rows: number;
+    readonly colors: Uint8ClampedArray;
+  } | null = null;
 
   // Touch pinch-zoom state
   let initialPinchDistance: number | null = null;
@@ -177,6 +188,50 @@ export function createTerminal(): TerminalController {
     if (revealRafId !== null) {
       cancelAnimationFrame(revealRafId);
       revealRafId = null;
+    }
+  }
+
+  function drawColorCanvas(effectiveFontSize: number): void {
+    if (!activeColorFrame) return;
+    const ctx = colorCanvas.getContext('2d');
+    if (!ctx) return;
+
+    const { text, cols, rows, colors } = activeColorFrame;
+    const cellW = effectiveFontSize * glyphRatio;
+    const lineH = effectiveFontSize;
+    const cssWidth = Math.max(1, Math.ceil(cols * cellW));
+    const cssHeight = Math.max(1, Math.ceil(rows * lineH));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    colorCanvas.width = Math.max(1, Math.round(cssWidth * dpr));
+    colorCanvas.height = Math.max(1, Math.round(cssHeight * dpr));
+    colorCanvas.style.width = `${cssWidth}px`;
+    colorCanvas.style.height = `${cssHeight}px`;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const themeBg =
+      document.documentElement.getAttribute('data-theme') === 'light' ? '#FFFFFF' : '#141416';
+    ctx.fillStyle = themeBg;
+    ctx.fillRect(0, 0, cssWidth, cssHeight);
+
+    ctx.font = `${effectiveFontSize}px "JetBrains Mono", ui-monospace, monospace`;
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'left';
+
+    const lines = text.split('\n');
+    for (let y = 0; y < lines.length; y += 1) {
+      const chars = Array.from(lines[y] ?? '');
+      const py = y * lineH;
+      for (let x = 0; x < chars.length; x += 1) {
+        const ch = chars[x] ?? ' ';
+        if (ch === ' ') continue;
+        const cIdx = (y * cols + x) * 3;
+        const r = colors[cIdx] ?? 237;
+        const g = colors[cIdx + 1] ?? 237;
+        const b = colors[cIdx + 2] ?? 237;
+        ctx.fillStyle = `rgb(${r},${g},${b})`;
+        ctx.fillText(ch, x * cellW, py);
+      }
     }
   }
 
@@ -191,6 +246,10 @@ export function createTerminal(): TerminalController {
     preEl.style.fontSize = `${effectiveFontSize.toFixed(3)}px`;
     viewport.classList.toggle('is-zoomed', currentZoom > 1.01);
     zoomResetBtn.textContent = `${currentZoom.toFixed(currentZoom % 1 === 0 ? 0 : 1)}x`;
+
+    if (activeColorFrame && !colorCanvas.hidden) {
+      drawColorCanvas(effectiveFontSize);
+    }
   }
 
   function setZoom(zoom: number): void {
@@ -205,23 +264,29 @@ export function createTerminal(): TerminalController {
 
   function renderEmpty(title = '~/asciify'): void {
     cancelReveal();
+    activeColorFrame = null;
     setTitle(title);
     windowEl.classList.remove('is-live');
     emptyEl.hidden = false;
     errorEl.hidden = true;
     outputWrap.hidden = true;
     zoomGroup.hidden = true;
+    preEl.hidden = false;
+    colorCanvas.hidden = true;
     preEl.textContent = '';
     setZoom(1);
   }
 
   function renderError(message: string, title = '~/asciify — error'): void {
     cancelReveal();
+    activeColorFrame = null;
     setTitle(title);
     windowEl.classList.remove('is-live');
     emptyEl.hidden = true;
     outputWrap.hidden = true;
     zoomGroup.hidden = true;
+    preEl.hidden = false;
+    colorCanvas.hidden = true;
     errorEl.hidden = false;
     errorEl.replaceChildren();
     errorEl.append(document.createTextNode(`$ error: ${message}`));
@@ -242,6 +307,27 @@ export function createTerminal(): TerminalController {
     outputWrap.hidden = false;
     zoomGroup.hidden = false;
 
+    const hasColors =
+      options.colors !== undefined &&
+      options.colors.length >= options.cols * options.rows * 3;
+
+    if (hasColors && options.colors) {
+      activeColorFrame = {
+        text: options.text,
+        cols: options.cols,
+        rows: options.rows,
+        colors: options.colors,
+      };
+      preEl.textContent = '';
+      preEl.hidden = true;
+      colorCanvas.hidden = false;
+      updateFontSize();
+      return;
+    }
+
+    activeColorFrame = null;
+    preEl.hidden = false;
+    colorCanvas.hidden = true;
     updateFontSize();
 
     const shouldAnimate =

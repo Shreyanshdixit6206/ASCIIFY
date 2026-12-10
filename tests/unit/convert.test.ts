@@ -206,4 +206,40 @@ describe('convert', () => {
       convertGridToAscii({ width: 2, height: 2, data: new Uint8ClampedArray(4) }, baseSettings()),
     ).toThrow(RangeError);
   });
+
+  it('supports Color, Sobel Edges, and Floyd-Steinberg Dither modes', () => {
+    // Color mode emits Uint8ClampedArray of cols*rows*3 RGB triples
+    const rgbGrid: ImagePixelSource = {
+      width: 2,
+      height: 1,
+      data: new Uint8ClampedArray([255, 40, 20, 255, 10, 200, 90, 255]),
+    };
+    const colorRes = convertGridToAscii(rgbGrid, baseSettings({ color: true }));
+    expect(colorRes.colors).toBeInstanceOf(Uint8ClampedArray);
+    expect(Array.from(colorRes.colors ?? [])).toEqual([255, 40, 20, 10, 200, 90]);
+
+    // Edges mode emits directional edge characters on sharp boundaries
+    const step = new Uint8ClampedArray(5 * 5 * 4);
+    for (let y = 0; y < 5; y += 1) {
+      for (let x = 0; x < 5; x += 1) {
+        const v = x >= 2 ? 255 : 0;
+        const idx = (y * 5 + x) * 4;
+        step[idx] = v;
+        step[idx + 1] = v;
+        step[idx + 2] = v;
+        step[idx + 3] = 255;
+      }
+    }
+    const edgeRes = convertGridToAscii({ width: 5, height: 5, data: step }, baseSettings({ edges: true }));
+    expect(edgeRes.text).toContain('|');
+
+    // Dither mode produces mixed characters across uniform mid-gray for binary ramp
+    const mid = makeSolidImage(8, 8, 128, 128, 128);
+    const ditherRes = convertGridToAscii(
+      mid,
+      baseSettings({ rampId: 'custom', customRamp: '10', dither: true }),
+    );
+    expect(ditherRes.text).toContain('1');
+    expect(ditherRes.text).toContain('0');
+  });
 });

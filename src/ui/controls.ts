@@ -316,9 +316,40 @@ export function createControlsPanel(
   invertText.textContent = 'Invert';
   invertLabel.append(invertInput, invertText);
 
-  togglesRow.append(invertLabel);
+  const colorLabel = document.createElement('label');
+  colorLabel.className = 'toggle-label';
+  colorLabel.htmlFor = 'ctrl-color';
+  const colorInput = document.createElement('input');
+  colorInput.id = 'ctrl-color';
+  colorInput.type = 'checkbox';
+  colorInput.className = 'toggle-checkbox';
+  const colorText = document.createElement('span');
+  colorText.textContent = 'Color';
+  colorLabel.append(colorInput, colorText);
 
-  // TODO(P6-04): Add Color, Edges, and Dither toggle checkboxes inside togglesRow.
+  const edgesLabel = document.createElement('label');
+  edgesLabel.className = 'toggle-label';
+  edgesLabel.htmlFor = 'ctrl-edges';
+  const edgesInput = document.createElement('input');
+  edgesInput.id = 'ctrl-edges';
+  edgesInput.type = 'checkbox';
+  edgesInput.className = 'toggle-checkbox';
+  const edgesText = document.createElement('span');
+  edgesText.textContent = 'Edges';
+  edgesLabel.append(edgesInput, edgesText);
+
+  const ditherLabel = document.createElement('label');
+  ditherLabel.className = 'toggle-label';
+  ditherLabel.htmlFor = 'ctrl-dither';
+  const ditherInput = document.createElement('input');
+  ditherInput.id = 'ctrl-dither';
+  ditherInput.type = 'checkbox';
+  ditherInput.className = 'toggle-checkbox';
+  const ditherText = document.createElement('span');
+  ditherText.textContent = 'Dither';
+  ditherLabel.append(ditherInput, ditherText);
+
+  togglesRow.append(invertLabel, colorLabel, edgesLabel, ditherLabel);
 
   // Action buttons row (Reset)
   const actionRow = document.createElement('div');
@@ -377,6 +408,9 @@ export function createControlsPanel(
     brightnessValue.textContent = String(settings.brightness);
 
     invertInput.checked = settings.invert;
+    colorInput.checked = settings.color;
+    edgesInput.checked = settings.edges;
+    ditherInput.checked = settings.dither;
   }
 
   function setSheetExpanded(next: boolean): void {
@@ -408,6 +442,15 @@ export function createControlsPanel(
   };
   const onInvertChange = (): void => {
     store.update({ invert: invertInput.checked });
+  };
+  const onColorChange = (): void => {
+    store.update({ color: colorInput.checked });
+  };
+  const onEdgesChange = (): void => {
+    store.update({ edges: edgesInput.checked });
+  };
+  const onDitherChange = (): void => {
+    store.update({ dither: ditherInput.checked });
   };
   const onResetClick = (): void => {
     store.reset();
@@ -446,6 +489,9 @@ export function createControlsPanel(
   contrastInput.addEventListener('input', onContrastInput);
   brightnessInput.addEventListener('input', onBrightnessInput);
   invertInput.addEventListener('change', onInvertChange);
+  colorInput.addEventListener('change', onColorChange);
+  edgesInput.addEventListener('change', onEdgesChange);
+  ditherInput.addEventListener('change', onDitherChange);
   resetBtn.addEventListener('click', onResetClick);
 
   handleBtn.addEventListener('click', onHandleClick);
@@ -474,6 +520,9 @@ export function createControlsPanel(
       contrastInput.removeEventListener('input', onContrastInput);
       brightnessInput.removeEventListener('input', onBrightnessInput);
       invertInput.removeEventListener('change', onInvertChange);
+      colorInput.removeEventListener('change', onColorChange);
+      edgesInput.removeEventListener('change', onEdgesChange);
+      ditherInput.removeEventListener('change', onDitherChange);
       resetBtn.removeEventListener('click', onResetClick);
       handleBtn.removeEventListener('click', onHandleClick);
       handleBtn.removeEventListener('pointerdown', onPointerDown);

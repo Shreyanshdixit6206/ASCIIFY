@@ -120,7 +120,6 @@ export async function exportPngFile(
   ctx.textBaseline = 'top';
   ctx.textAlign = 'left';
 
-  // TODO(P6-03): Render per-cell RGB colors when result.colors is provided.
   if (result.colors && result.colors.length >= cols * rows * 3) {
     for (let y = 0; y < rows; y += 1) {
       const chars = Array.from(lines[y] ?? '');

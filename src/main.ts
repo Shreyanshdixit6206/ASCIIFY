@@ -377,6 +377,7 @@ function bootstrap(): void {
         text: result.text,
         cols: result.cols,
         rows: result.rows,
+        colors: result.colors,
         title: `~/asciify — live · ${fps} fps`,
         animate: false,
         isLive: true,
@@ -502,6 +503,7 @@ function bootstrap(): void {
         text: response.result.text,
         cols: response.result.cols,
         rows: response.result.rows,
+        colors: response.result.colors,
         title: `~/asciify — ${currentFile}`,
         animate,
       });

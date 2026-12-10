@@ -1,11 +1,13 @@
 /**
- * Pure ImageData-to-ASCII conversion orchestrator (dimensions, downscale, tone, ramp mapping).
+ * Pure ImageData-to-ASCII conversion orchestrator (dimensions, downscale, tone, modes, ramp mapping).
  * Main exports: ThemeMode, ImagePixelSource, TargetDimensions, ConversionSettings, ConversionResult,
  *   MIN_COLS, MAX_COLS, MAX_LIVE_COLS, MAX_ROWS, computeTargetDimensions, downsampleRgba,
  *   convertGridToAscii, convertImageData.
  * Implements PROJECT.md Section 3 (Conversion algorithm) and D-001 / D-002 / D-008.
  */
 import { applyAdjustmentsInPlace } from './adjust';
+import { floydSteinbergDither } from './dither';
+import { computeSobelEdgeMap } from './edges';
 import {
   extractLuminanceGrid,
   getSurfaceBackground,
@@ -147,7 +149,8 @@ export function downsampleRgba(
 }
 
 /**
- * Converts an already-sized cell pixel grid (`cols x rows`) directly to ASCII text.
+ * Converts an already-sized cell pixel grid (`cols x rows`) directly to ASCII text
+ * and optional per-cell RGB colors.
  */
 export function convertGridToAscii(
   cellGrid: ImagePixelSource,
@@ -164,8 +167,8 @@ export function convertGridToAscii(
   }
 
   const background = settings.background ?? getSurfaceBackground(settings.theme);
-  // TODO(P6-03): Allocate and populate transferable per-cell RGB Uint8ClampedArray when settings.color is true.
-  const luminance = extractLuminanceGrid(data, cols, rows, background);
+  const colors = settings.color ? new Uint8ClampedArray(cols * rows * 3) : undefined;
+  let luminance = extractLuminanceGrid(data, cols, rows, background, colors);
 
   applyAdjustmentsInPlace(luminance, {
     brightness: settings.brightness,
@@ -173,9 +176,7 @@ export function convertGridToAscii(
     gamma: settings.gamma,
   });
 
-  // TODO(P6-01): Apply Sobel edge detection overrides when settings.edges is true.
-  // TODO(P6-02): Apply Floyd-Steinberg dithering when settings.dither is true.
-
+  const edgeMap = settings.edges ? computeSobelEdgeMap(luminance, cols, rows) : null;
   const orderedChars = getOrderedRampChars(
     settings.rampId,
     settings.customRamp,
@@ -183,27 +184,35 @@ export function convertGridToAscii(
     settings.invert,
   );
 
+  if (settings.dither) {
+    luminance = floydSteinbergDither(luminance, cols, rows, orderedChars.length);
+  }
+
   const lines: string[] = new Array<string>(rows);
   for (let y = 0; y < rows; y += 1) {
     const rowStart = y * cols;
     let line = '';
     for (let x = 0; x < cols; x += 1) {
-      const lum = luminance[rowStart + x] ?? 0;
-      line += mapLuminanceToChar(lum, orderedChars);
+      const idx = rowStart + x;
+      const edgeGlyph = edgeMap?.[idx];
+      if (edgeGlyph) {
+        line += edgeGlyph;
+      } else {
+        line += mapLuminanceToChar(luminance[idx] ?? 0, orderedChars);
+      }
     }
     lines[y] = line;
   }
 
-  return {
-    text: lines.join('\n'),
-    cols,
-    rows,
-  };
+  return colors !== undefined
+    ? { text: lines.join('\n'), cols, rows, colors }
+    : { text: lines.join('\n'), cols, rows };
 }
 
 /**
  * Full pure conversion pipeline: computes aspect-corrected dimensions, downsamples if needed,
- * composites transparent pixels onto terminal surface, adjusts tone, and maps to ASCII characters.
+ * composites transparent pixels onto terminal surface, adjusts tone, applies optional modes,
+ * and maps to ASCII characters.
  */
 export function convertImageData(
   source: ImagePixelSource,

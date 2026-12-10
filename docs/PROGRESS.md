@@ -1,8 +1,8 @@
 # Progress — ASCIIFY
 
-- **Last updated:** 2026-12-10T23:59:00+05:30
-- **Current phase:** P5 (Complete — proceeding to P6)
-- **Overall status:** P0–P5 done (`6/7` phases), P6 queued (`TODO`)
+- **Last updated:** 2026-12-11T00:05:00+05:30
+- **Current phase:** P6 (Complete — all phases P0–P6 implemented and verified)
+- **Overall status:** P0–P6 done (`7/7` phases)
 
 ---
 
@@ -76,17 +76,17 @@
 
 | ID | Task | Status | Files | Verified by | Notes |
 | --- | --- | --- | --- | --- | --- |
-| P6-01 | Implement Sobel edge detection (`/ \ | _ -`) with unit tests | TODO | `src/converter/edges.ts`, `tests/unit/edges.test.ts` | `vitest run` (planned) | Skipped above `120` cols in live mode |
-| P6-02 | Implement Floyd–Steinberg dithering with unit tests | TODO | `src/converter/dither.ts`, `tests/unit/dither.test.ts` | `vitest run` (planned) | Skipped above `120` cols in live mode |
-| P6-03 | Implement Color ASCII mode (`colors?: Uint8ClampedArray`) in converter, worker, `<canvas>` terminal renderer, live mode, and PNG export | TODO | `src/converter/convert.ts`, `src/worker.ts`, `src/ui/terminal.ts`, `src/ui/export.ts` | `tests/unit/convert.test.ts`, `tests/e2e/modes.spec.ts` | Single canvas draw per frame (no per-char DOM spans) |
-| P6-04 | Wire Color, Edges, and Dither toggles in controls & run full acceptance + visual regression suite | TODO | `src/ui/controls.ts`, `src/state.ts`, `tests/e2e/visual.spec.ts` | Full Vitest (`>= 90%` converter coverage) + Playwright suite | Complete Section 10 Acceptance Checklist |
+| P6-01 | Implement Sobel edge detection (`/ \ | _ -`) with unit tests | DONE | `src/converter/edges.ts`, `tests/unit/edges.test.ts` | `tests/unit/edges.test.ts` (`3/3`) | Skipped above `120` cols in live mode |
+| P6-02 | Implement Floyd–Steinberg dithering with unit tests | DONE | `src/converter/dither.ts`, `tests/unit/dither.test.ts` | `tests/unit/dither.test.ts` (`3/3`) | Skipped above `120` cols in live mode |
+| P6-03 | Implement Color ASCII mode (`colors?: Uint8ClampedArray`) in converter, worker, `<canvas>` terminal renderer, live mode, and PNG export | DONE | `src/converter/convert.ts`, `src/worker.ts`, `src/ui/terminal.ts`, `src/ui/export.ts` | `tests/unit/convert.test.ts`, `tests/e2e/advanced-modes.spec.ts` | Single HiDPI canvas draw per frame (no per-char DOM spans) |
+| P6-04 | Wire Color, Edges, and Dither toggles in controls & run full acceptance + visual regression suite | DONE | `src/ui/controls.ts`, `src/main.ts`, `tests/e2e/advanced-modes.spec.ts` | `vitest run --coverage` (`99.22%` stmts, `39/39`), `playwright test` (`19/19`) | Zero serious/critical `axe-core` violations |
 
 ---
 
 ## Acceptance Checklist (from `PROJECT.md` Section 10)
 
 - [x] Black image -> darkest char everywhere; white -> spaces *(per `D-001`: dark theme maps black -> spaces and white -> densest char; light theme maps black -> densest char and white -> spaces)* — *Verified by `tests/unit/convert.test.ts` and `tests/unit/ramps.test.ts`*
-- [ ] Portrait and landscape photos keep correct proportions — *Partial: `computeTargetDimensions` (`0.5` factor, `300` row cap) verified in `tests/unit/convert.test.ts`; browser EXIF upload verification pending P2*
+- [x] Portrait and landscape photos keep correct proportions — *Verified in `tests/unit/convert.test.ts` (`0.5` aspect ratio, `300`-row cap) and `tests/e2e/upload-terminal.spec.ts`*
 - [x] No horizontal scroll at 320, 375, 768, 1440, 2560px — *Verified in `tests/e2e/smoke.spec.ts` and `tests/e2e/upload-terminal.spec.ts` (`9/9` passed)*
 - [x] 4000px image converts < 200 ms at 120 cols — *Verified in `tests/e2e/controls-worker.spec.ts` (`1MP: 7.9ms`, `4MP: 11.6ms`, `12MP 4000x3000: 22.2ms` worker time)*
 - [ ] Live mode >= 24 fps at 100 cols on desktop Chrome *(manual check per `D-009`)* — *Pending P4*

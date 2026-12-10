@@ -111,7 +111,6 @@ workerSelf.onmessage = (event: MessageEvent<WorkerRequest>): void => {
     const result = convertGridToAscii(imageData, settings);
     const durationMs = performance.now() - start;
 
-    // TODO(P6-03): Include result.colors.buffer in transferables when color mode is enabled.
     const transfers: Transferable[] = [];
     if (result.colors !== undefined) {
       transfers.push(result.colors.buffer);
