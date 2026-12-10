@@ -15,13 +15,14 @@
 - **Unit tests (`vitest run --coverage`):** `10` files, `39/39` tests passing (`99.22%` statements, `100%` functions, `99.16%` lines across `src/converter/`).
 - **E2E tests (`playwright test`):** `6` files, `19/19` tests passing across `320px`, `375px`, `768px`, `1440px`, and `2560px`, including `@axe-core/playwright` (`0` serious/critical violations) and `4000x3000` worker benchmark (`19.3 ms` worker time).
 - **Open `TODO(` markers in `src/`:** None (`0` remaining).
-- **Git state:** Clean on `main`, tagged `phase-6-done`. No remote configured yet.
+- **Git state:** `main` has all seven local phase tags; `origin` points to `https://github.com/Shreyanshdixit6206/ASCIIFY.git`. Local commit `46fb051` records the webcam verification update. The destination reported no refs before the push attempt; pushing was blocked because GitHub credentials are not available in this environment. No remote branch or tags have been verified as published.
+- **Vercel readiness:** The project is a standard Vite static app. Vercel can auto-detect it with `npm run build` and output directory `dist`; no extra Vercel configuration is needed.
 
 ## 3. EXACT next step
-- **Manual / hardware verification & deployment (optional):**
-  1. Run manual `>= 24 fps` live webcam check on a physical camera (`npm run dev` -> `Go live` -> `Start camera` at `100` cols per `D-009`). Latest integrated-browser attempt measured `17 fps` at `100` cols on 2026-12-11, so a physical-device pass remains pending.
-  2. Run Lighthouse Performance & Accessibility audit on a production build (`npm run build && npm run preview`) and cross-browser check on Firefox / Desktop Safari / iOS Safari.
-  3. Add Git remote (`git remote add origin <url>`) and push `main` + tags (`git push -u origin main --tags`).
+1. Complete GitHub authentication for the configured `origin`, then push `main` and all phase tags with `git push -u origin main --tags`.
+2. Import the GitHub repository into Vercel; verify the detected Vite build command (`npm run build`) and output directory (`dist`), then deploy.
+3. Run manual `>= 24 fps` live webcam check on a physical camera (`npm run dev` -> `Go live` -> `Start camera` at `100` cols per `D-009`). The latest integrated-browser attempt measured `17 fps` at `100` cols on 2026-12-11, so a physical-device pass remains pending.
+4. Run Lighthouse Performance & Accessibility and cross-browser checks on Firefox / Desktop Safari / iOS Safari.
 
 ## 4. Next 3–5 tasks after that
 - Optional stretch goals from `PROJECT.md` (if approved by user): animated GIF/video export, URL-encoded settings share links, offline PWA manifest/service worker, or Braille `2x4` sub-pixel mode.
@@ -33,5 +34,5 @@
 
 ## 6. Resume prompt
 ```text
-Read AGENTS.md, PROJECT.md, docs/PROGRESS.md, docs/DECISIONS.md, docs/HANDOFF.md, and docs/ARCHITECTURE.md in order. All P0–P6 phases are complete; verify typecheck, build, unit tests, and E2E tests pass, then assist with manual Lighthouse/cross-browser checks, deployment, or user-approved stretch goals.
+Read AGENTS.md, PROJECT.md, docs/PROGRESS.md, docs/DECISIONS.md, docs/HANDOFF.md, and docs/ARCHITECTURE.md in order. All P0–P6 phases are complete. Authenticate GitHub for the configured origin, push main and tags, then deploy the Vite app to Vercel; continue with pending physical webcam, Lighthouse, and cross-browser checks.
 ```
