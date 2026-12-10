@@ -5,7 +5,141 @@
  */
 import { MAX_COLS, MAX_LIVE_COLS, MIN_COLS } from '../converter/convert';
 import { isValidCustomRamp, type RampId } from '../converter/ramps';
+import type { FpsCap } from '../live/loop';
+import { MAX_RECORD_SECONDS, type RecordingStatus } from '../live/recorder';
 import type { AppSettings, SettingsStore } from '../state';
+
+export interface LiveControlsCallbacks {
+  readonly onToggleStartStop: () => void;
+  readonly onSwitchCamera: () => void;
+  readonly onMirrorChange: (mirror: boolean) => void;
+  readonly onFpsCapChange: (fps: FpsCap) => void;
+  readonly onSnapshot: () => void;
+  readonly onToggleRecord: () => void;
+}
+
+export interface LiveControlsController {
+  readonly element: HTMLElement;
+  setStreaming: (streaming: boolean) => void;
+  setMirror: (mirror: boolean) => void;
+  setRecordingStatus: (status: RecordingStatus) => void;
+  destroy: () => void;
+}
+
+/** Creates the live webcam control group rendered under the [Go live] tab. */
+export function createLiveControls(callbacks: LiveControlsCallbacks): LiveControlsController {
+  const root = document.createElement('div');
+  root.className = 'live-controls';
+
+  const startBtn = document.createElement('button');
+  startBtn.type = 'button';
+  startBtn.className = 'btn btn-primary live-primary-btn';
+  startBtn.textContent = 'Start camera';
+  startBtn.setAttribute('aria-label', 'Start camera');
+
+  const actionGrid = document.createElement('div');
+  actionGrid.className = 'live-action-grid';
+
+  const switchBtn = document.createElement('button');
+  switchBtn.type = 'button';
+  switchBtn.className = 'btn btn-secondary';
+  switchBtn.textContent = 'Switch camera';
+  switchBtn.disabled = true;
+  switchBtn.setAttribute('aria-label', 'Switch camera');
+
+  const snapshotBtn = document.createElement('button');
+  snapshotBtn.type = 'button';
+  snapshotBtn.className = 'btn btn-secondary';
+  snapshotBtn.textContent = 'Snapshot';
+  snapshotBtn.disabled = true;
+  snapshotBtn.setAttribute('aria-label', 'Capture snapshot');
+
+  const recordBtn = document.createElement('button');
+  recordBtn.type = 'button';
+  recordBtn.className = 'btn btn-secondary live-record-btn';
+  recordBtn.textContent = 'Record';
+  recordBtn.disabled = true;
+  recordBtn.setAttribute('aria-label', 'Record ASCII video');
+
+  const fpsSelect = document.createElement('select');
+  fpsSelect.className = 'control-select';
+  fpsSelect.setAttribute('aria-label', 'FPS cap');
+  for (const fps of [15, 24, 30] as const) {
+    const opt = document.createElement('option');
+    opt.value = String(fps);
+    opt.textContent = `${fps} fps cap`;
+    if (fps === 24) opt.selected = true;
+    fpsSelect.append(opt);
+  }
+
+  actionGrid.append(switchBtn, fpsSelect, snapshotBtn, recordBtn);
+
+  const mirrorLabel = document.createElement('label');
+  mirrorLabel.className = 'toggle-label';
+  mirrorLabel.htmlFor = 'ctrl-live-mirror';
+  const mirrorInput = document.createElement('input');
+  mirrorInput.id = 'ctrl-live-mirror';
+  mirrorInput.type = 'checkbox';
+  mirrorInput.className = 'toggle-checkbox';
+  mirrorInput.checked = true;
+  const mirrorText = document.createElement('span');
+  mirrorText.textContent = 'Mirror camera';
+  mirrorLabel.append(mirrorInput, mirrorText);
+
+  root.append(startBtn, actionGrid, mirrorLabel);
+
+  const onStartClick = (): void => callbacks.onToggleStartStop();
+  const onSwitchClick = (): void => callbacks.onSwitchCamera();
+  const onSnapshotClick = (): void => callbacks.onSnapshot();
+  const onRecordClick = (): void => callbacks.onToggleRecord();
+  const onMirrorChange = (): void => callbacks.onMirrorChange(mirrorInput.checked);
+  const onFpsChange = (): void => {
+    const parsed = Number(fpsSelect.value);
+    const fps: FpsCap = parsed === 15 || parsed === 30 ? parsed : 24;
+    callbacks.onFpsCapChange(fps);
+  };
+
+  startBtn.addEventListener('click', onStartClick);
+  switchBtn.addEventListener('click', onSwitchClick);
+  snapshotBtn.addEventListener('click', onSnapshotClick);
+  recordBtn.addEventListener('click', onRecordClick);
+  mirrorInput.addEventListener('change', onMirrorChange);
+  fpsSelect.addEventListener('change', onFpsChange);
+
+  function formatSeconds(sec: number): string {
+    return `00:${String(sec).padStart(2, '0')}`;
+  }
+
+  return {
+    element: root,
+    setStreaming: (streaming) => {
+      startBtn.textContent = streaming ? 'Stop camera' : 'Start camera';
+      startBtn.setAttribute('aria-label', streaming ? 'Stop camera' : 'Start camera');
+      switchBtn.disabled = !streaming;
+      snapshotBtn.disabled = !streaming;
+      recordBtn.disabled = !streaming;
+    },
+    setMirror: (mirror) => {
+      mirrorInput.checked = mirror;
+    },
+    setRecordingStatus: (status) => {
+      recordBtn.classList.toggle('is-recording', status.active);
+      if (status.active) {
+        recordBtn.textContent = `Stop ${formatSeconds(status.elapsedSeconds)} / ${formatSeconds(MAX_RECORD_SECONDS)}`;
+      } else {
+        recordBtn.textContent = 'Record';
+      }
+    },
+    destroy: () => {
+      startBtn.removeEventListener('click', onStartClick);
+      switchBtn.removeEventListener('click', onSwitchClick);
+      snapshotBtn.removeEventListener('click', onSnapshotClick);
+      recordBtn.removeEventListener('click', onRecordClick);
+      mirrorInput.removeEventListener('change', onMirrorChange);
+      fpsSelect.removeEventListener('change', onFpsChange);
+    },
+  };
+}
 
 export interface ControlsPanelController {
   readonly element: HTMLElement;

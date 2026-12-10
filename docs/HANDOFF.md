@@ -2,19 +2,19 @@
 
 ## 1. Last session summary
 - **Date:** 2026-12-10
-- **Phase:** P3 (Controls, Web Worker & State Persistence — Complete)
+- **Phase:** P4 (Live Webcam Mode — Complete)
 - **What was done:**
-  - `P3-01`: Implemented `sanitizeSettings()`, `createSettingsStore()`, bounds clamping, subscriber updates, and `localStorage` persistence in `src/state.ts` with `tests/unit/state.test.ts` (`3/3` passed).
-  - `P3-02`: Implemented full controls panel in `src/ui/controls.ts` and `src/styles/controls.css` (width slider `40–300`, character set select + custom field with inline validation hint, contrast, brightness, invert toggle, reset button).
-  - `P3-03` & `P3-04`: Implemented `src/worker.ts` using a single reusable `OffscreenCanvas` (`willReadFrequently: true`), `requestId` tracking, and `AsciiWorkerClient` in `src/main.ts` with stale-response discarding, automatic worker restart on crash (`D-003`), main-thread fallback if `OffscreenCanvas` is absent, and `16 ms` debounced live preview.
-  - Verified performance benchmark in `tests/e2e/controls-worker.spec.ts` (`4000x3000` `12 MP` converted in `19.7–22.2 ms` inside worker at `120` cols).
+  - `P4-01`: Built accessible `[Upload]` / `[Go live]` tabs in `src/ui/tabs.ts` and toast host in `src/ui/toast.ts`.
+  - `P4-02`: Built `src/live/camera.ts` (`getUserMedia`, front/back switching, `NotAllowedError`/`NotFoundError`/`NotReadableError`/insecure context mapping, guaranteed `track.stop()` on Stop, tab switch, `visibilitychange`, and `pagehide`) + `tests/unit/camera.test.ts`.
+  - `P4-03`: Built `src/live/loop.ts` (`rVFC`/`rAF`, 1-in-flight back-pressure, `15/24/30` FPS cap, rolling title FPS counter, `160`-col live cap, and `<12 FPS` 2s auto-degrade + toast).
+  - `P4-04`: Built Snapshot to Image mode and `src/live/recorder.ts` (`captureStream(24)` + `MediaRecorder` `.webm` with `.mp4` fallback, `15 s` max timer), verified end-to-end in `tests/e2e/live-webcam.spec.ts` with Chromium fake-media flags (`D-009`).
 
 ## 2. Current state
 - **Typecheck (`tsc --noEmit`):** Passing (`0` errors).
-- **Build (`vite build`):** Passing (`dist/assets/worker-*.js` bundled cleanly).
-- **Unit tests (`vitest run`):** `7` files, `31/31` tests passing.
-- **E2E tests (`playwright test`):** `3` files, `12/12` tests passing.
-- **Git state:** Clean working tree on `main`, tagged `phase-3-done`.
+- **Build (`vite build`):** Passing (`28` modules transformed, built in `322ms`).
+- **Unit tests (`vitest run`):** `8` files, `32/32` tests passing.
+- **E2E tests (`playwright test`):** `4` files, `15/15` tests passing.
+- **Git state:** Clean working tree on `main`, tagged `phase-4-done`.
 
 ## 3. EXACT next step
-- **Begin Phase 4 (`P4-01` .. `P4-04`):** Live Webcam Mode (`tabs.ts`, `live/camera.ts`, `live/loop.ts`, `live/recorder.ts`, snapshot, error states, and Chromium fake-media E2E tests).
+- **Begin Phase 5 (`P5-01` .. `P5-04`):** Export (`Copy`, `.txt`, `.png` canvas render), dark/light theme toggle (`prefers-color-scheme`), guarded keyboard shortcuts (`C`, `S`, `I`, `L`, `Esc`), and `axe-core` accessibility verification.

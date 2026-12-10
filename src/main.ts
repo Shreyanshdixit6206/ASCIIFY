@@ -1,5 +1,5 @@
 /**
- * Application bootstrapper, event wiring, worker lifecycle, debounced conversion, and shortcuts.
+ * Application bootstrapper, event wiring, worker lifecycle, debounced conversion, live mode, and shortcuts.
  * Main exports: none (side-effect entry module).
  * Implements PROJECT.md Sections 2, 4, 5, and 8 and D-003.
  */
@@ -16,16 +16,24 @@ import './styles/terminal.css';
 import './styles/controls.css';
 
 import {
+  MAX_COLS,
+  MAX_LIVE_COLS,
   computeTargetDimensions,
   convertGridToAscii,
   type ConversionResult,
   type ConversionSettings,
 } from './converter/convert';
 import { getSurfaceBackground } from './converter/luminance';
+import { createCameraController } from './live/camera';
+import { createLiveLoop, type FpsCap } from './live/loop';
+import { createLiveRecorder } from './live/recorder';
 import { createSettingsStore, type AppSettings } from './state';
-import { createControlsPanel } from './ui/controls';
+import { createControlsPanel, createLiveControls } from './ui/controls';
 import { createDropzone } from './ui/dropzone';
+import { downloadBlob } from './ui/export';
+import { createTabs, type AppTab } from './ui/tabs';
 import { createTerminal } from './ui/terminal';
+import { createToastHost } from './ui/toast';
 import type { WorkerRequest, WorkerResponse } from './worker';
 
 interface PendingWorkerJob {
@@ -33,9 +41,10 @@ interface PendingWorkerJob {
   readonly reject: (reason: Error) => void;
 }
 
-function toConversionSettings(settings: AppSettings): ConversionSettings {
+function toConversionSettings(settings: AppSettings, isLive = false): ConversionSettings {
+  const maxCols = isLive ? MAX_LIVE_COLS : MAX_COLS;
   return {
-    cols: settings.cols,
+    cols: Math.min(maxCols, settings.cols),
     rampId: settings.rampId,
     customRamp: settings.customRamp,
     contrast: settings.contrast,
@@ -58,7 +67,7 @@ function convertOnMainThread(
 ): { result: ConversionResult; durationMs: number } {
   const start = performance.now();
   try {
-    const maxCols = isLive ? 160 : 300;
+    const maxCols = isLive ? MAX_LIVE_COLS : MAX_COLS;
     const { cols, rows } = computeTargetDimensions(
       bitmap.width,
       bitmap.height,
@@ -256,15 +265,157 @@ function bootstrap(): void {
   const terminal = createTerminal();
   terminalHost.append(terminal.element);
 
+  const toast = createToastHost();
+
+  let activeTab: AppTab = 'upload';
   let activeImage: { bitmap: ImageBitmap; fileName: string } | null = null;
+  let latestLiveResult: ConversionResult | null = null;
   let debounceTimer: number | null = null;
+  let liveMirror = true;
+  let liveFpsCap: FpsCap = 24;
 
   const workerClient = new AsciiWorkerClient((crashMessage) => {
     terminal.renderError(crashMessage);
   });
 
+  const camera = createCameraController();
+
+  const recorder = createLiveRecorder({
+    onStatusChange: (status) => {
+      liveControls.setRecordingStatus(status);
+    },
+    onComplete: (blob, fileName) => {
+      downloadBlob(blob, fileName);
+      toast.show(`Saved ${fileName}`);
+    },
+    onError: (message) => {
+      toast.show(message);
+    },
+  });
+
+  const liveLoop = createLiveLoop({
+    video: camera.videoElement,
+    getFrameParams: () => ({
+      settings: toConversionSettings(store.get(), true),
+      mirror: liveMirror,
+      fpsCap: liveFpsCap,
+    }),
+    convertFrame: async (bitmap, settings, mirror) => {
+      const response = await workerClient.convert(bitmap, settings, {
+        mirror,
+        isLive: true,
+      });
+      return { result: response.result };
+    },
+    onFrame: (result, fps) => {
+      latestLiveResult = result;
+      terminal.renderAscii({
+        text: result.text,
+        cols: result.cols,
+        rows: result.rows,
+        title: `~/asciify — live · ${fps} fps`,
+        animate: false,
+        isLive: true,
+      });
+      recorder.pushFrame(result, store.get().theme);
+    },
+    onAutoDegrade: (nextCols) => {
+      store.update({ cols: nextCols });
+      toast.show(`Reduced width to ${nextCols} cols to keep FPS smooth`);
+    },
+    onError: (message) => {
+      stopLiveSession();
+      terminal.renderError(message);
+    },
+  });
+
+  function stopLiveSession(resetTerminal = false): void {
+    recorder.stop();
+    liveLoop.stop();
+    camera.stop();
+    liveControls.setStreaming(false);
+    if (resetTerminal) {
+      terminal.renderEmpty('~/asciify — live · stopped');
+    }
+  }
+
+  async function startLiveSession(): Promise<void> {
+    try {
+      await camera.start(camera.getFacingMode());
+      liveControls.setStreaming(true);
+      terminal.setTitle('~/asciify — live · starting...');
+      liveLoop.start();
+    } catch (error) {
+      stopLiveSession();
+      const message =
+        error instanceof Error ? error.message : 'Unable to start camera stream.';
+      terminal.renderError(message);
+    }
+  }
+
+  const liveControls = createLiveControls({
+    onToggleStartStop: () => {
+      if (camera.isActive() || liveLoop.isRunning()) {
+        stopLiveSession(true);
+      } else {
+        void startLiveSession();
+      }
+    },
+    onSwitchCamera: () => {
+      void (async () => {
+        try {
+          liveLoop.stop();
+          const nextFacing = await camera.switchCamera();
+          liveMirror = nextFacing === 'user';
+          liveControls.setMirror(liveMirror);
+          liveLoop.start();
+        } catch (error) {
+          stopLiveSession();
+          terminal.renderError(
+            error instanceof Error ? error.message : 'Failed to switch camera.',
+          );
+        }
+      })();
+    },
+    onMirrorChange: (mirror) => {
+      liveMirror = mirror;
+    },
+    onFpsCapChange: (fps) => {
+      liveFpsCap = fps;
+    },
+    onSnapshot: () => {
+      void (async () => {
+        if (!camera.isActive()) return;
+        try {
+          const snapshotBitmap = await camera.captureSnapshotBitmap(liveMirror);
+          stopLiveSession();
+          tabs.setActiveTab('upload');
+          if (activeImage) {
+            activeImage.bitmap.close();
+          }
+          activeImage = { bitmap: snapshotBitmap, fileName: 'snapshot.png' };
+          await renderActiveImage(false);
+          toast.show('Snapshot captured');
+        } catch {
+          toast.show('Could not capture snapshot.');
+        }
+      })();
+    },
+    onToggleRecord: () => {
+      if (recorder.isRecording()) {
+        recorder.stop();
+        return;
+      }
+      if (!latestLiveResult) {
+        toast.show('Waiting for first live frame...');
+        return;
+      }
+      recorder.start(latestLiveResult, store.get().theme);
+    },
+  });
+
   async function renderActiveImage(animate: boolean): Promise<void> {
-    if (!activeImage) {
+    if (!activeImage || activeTab !== 'upload') {
       return;
     }
     const currentFile = activeImage.fileName;
@@ -272,10 +423,9 @@ function bootstrap(): void {
 
     try {
       const cloned = await createImageBitmap(sourceBitmap);
-      const settings = toConversionSettings(store.get());
+      const settings = toConversionSettings(store.get(), false);
       const response = await workerClient.convert(cloned, settings);
 
-      // Discard stale out-of-order worker responses (D-003)
       if (response.requestId !== workerClient.getCurrentRequestId()) {
         return;
       }
@@ -296,7 +446,7 @@ function bootstrap(): void {
   }
 
   function scheduleDebouncedRender(): void {
-    if (!activeImage) {
+    if (!activeImage || activeTab !== 'upload') {
       return;
     }
     if (debounceTimer !== null) {
@@ -311,6 +461,10 @@ function bootstrap(): void {
   const dropzone = createDropzone(
     {
       onImageDecoded: ({ bitmap, fileName }) => {
+        if (activeTab !== 'upload') {
+          stopLiveSession();
+          tabs.setActiveTab('upload');
+        }
         if (activeImage) {
           activeImage.bitmap.close();
         }
@@ -325,6 +479,26 @@ function bootstrap(): void {
   );
 
   const controlsPanel = createControlsPanel(store, dropzone.element);
+
+  const tabs = createTabs((nextTab) => {
+    activeTab = nextTab;
+    if (nextTab === 'live') {
+      controlsPanel.setLiveMode(true);
+      controlsPanel.sourceSlot.replaceChildren(liveControls.element);
+      terminal.renderEmpty('~/asciify — live · ready');
+    } else {
+      stopLiveSession();
+      controlsPanel.setLiveMode(false);
+      controlsPanel.sourceSlot.replaceChildren(dropzone.element);
+      if (activeImage) {
+        void renderActiveImage(false);
+      } else {
+        terminal.renderEmpty();
+      }
+    }
+  });
+
+  controlsPanel.tabsSlot.append(tabs.element);
   panelHost.append(controlsPanel.element);
 
   store.subscribe((next) => {
@@ -333,10 +507,20 @@ function bootstrap(): void {
   });
 
   workspace.append(panelHost, terminalHost);
-  shell.append(header, workspace);
+  shell.append(header, workspace, camera.videoElement, toast.element);
   root.replaceChildren(shell);
 
+  const onVisibilityChange = (): void => {
+    if (document.visibilityState === 'hidden' && (camera.isActive() || liveLoop.isRunning())) {
+      stopLiveSession(true);
+      toast.show('Camera stopped (tab hidden)');
+    }
+  };
+
+  document.addEventListener('visibilitychange', onVisibilityChange);
+
   window.addEventListener('pagehide', () => {
+    stopLiveSession();
     if (debounceTimer !== null) {
       window.clearTimeout(debounceTimer);
       debounceTimer = null;
@@ -345,11 +529,11 @@ function bootstrap(): void {
       activeImage.bitmap.close();
       activeImage = null;
     }
+    document.removeEventListener('visibilitychange', onVisibilityChange);
     workerClient.destroy();
   });
 }
 
 bootstrap();
 
-// TODO(P4-01): Wire [Upload] / [Go live] tabs, visibilitychange, and pagehide cleanup.
 // TODO(P5-03): Wire theme toggle and guarded keyboard shortcuts (C, S, I, L, Esc).

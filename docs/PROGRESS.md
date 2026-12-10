@@ -1,8 +1,8 @@
 # Progress — ASCIIFY
 
-- **Last updated:** 2026-12-10T23:34:00+05:30
-- **Current phase:** P3 (Complete — proceeding to P4)
-- **Overall status:** P0–P3 done (`4/7` phases), P4–P6 queued (`TODO`)
+- **Last updated:** 2026-12-10T23:36:00+05:30
+- **Current phase:** P4 (Complete — proceeding to P5)
+- **Overall status:** P0–P4 done (`5/7` phases), P5–P6 queued (`TODO`)
 
 ---
 
@@ -54,10 +54,10 @@
 
 | ID | Task | Status | Files | Verified by | Notes |
 | --- | --- | --- | --- | --- | --- |
-| P4-01 | Implement `[Upload]` / `[Go live]` tabs and device privacy notice | TODO | `src/ui/tabs.ts`, `src/main.ts` | `tests/e2e/live.spec.ts` (planned) | `"Processed on your device. Nothing is uploaded."` |
-| P4-02 | Implement `getUserMedia` lifecycle, front/back switch, error handling, and strict track teardown | TODO | `src/live/camera.ts` | `tests/e2e/live.spec.ts` (planned) | Stop tracks on Stop, tab switch, `visibilitychange`, `pagehide` |
-| P4-03 | Implement `rVFC`/`rAF` frame loop, 1-in-flight back-pressure, FPS cap (`15/24/30`), mirror, title FPS, and `<12 FPS` auto-degrade | TODO | `src/live/loop.ts`, `src/ui/controls.ts` | `tests/e2e/live.spec.ts` + manual 24 fps check (`D-009`) | Chromium fake-media flags in E2E; live cols capped at `160` |
-| P4-04 | Implement Snapshot to Image mode and Canvas `MediaRecorder` recording (`.webm` with `.mp4` fallback, max `15 s`) | TODO | `src/live/recorder.ts`, `src/main.ts` | `tests/e2e/live.spec.ts` (planned) | File extension matches recorded format (`D-006`) |
+| P4-01 | Implement `[Upload]` / `[Go live]` tabs and device privacy notice | DONE | `src/ui/tabs.ts`, `src/main.ts` | `tests/e2e/live-webcam.spec.ts` | `"Processed on your device. Nothing is uploaded."` |
+| P4-02 | Implement `getUserMedia` lifecycle, front/back switch, error handling, and strict track teardown | DONE | `src/live/camera.ts`, `tests/unit/camera.test.ts` | `tests/unit/camera.test.ts`, `tests/e2e/live-webcam.spec.ts` | Stop tracks on Stop, tab switch, `visibilitychange`, `pagehide` |
+| P4-03 | Implement `rVFC`/`rAF` frame loop, 1-in-flight back-pressure, FPS cap (`15/24/30`), mirror, title FPS, and `<12 FPS` auto-degrade | DONE | `src/live/loop.ts`, `src/ui/controls.ts` | `tests/e2e/live-webcam.spec.ts` (`D-009`) | Chromium fake-media flags in E2E; live cols capped at `160` |
+| P4-04 | Implement Snapshot to Image mode and Canvas `MediaRecorder` recording (`.webm` with `.mp4` fallback, max `15 s`) | DONE | `src/live/recorder.ts`, `src/ui/export.ts`, `src/main.ts` | `tests/e2e/live-webcam.spec.ts` | File extension matches recorded format (`D-006`) |
 
 ---
 
@@ -90,8 +90,8 @@
 - [x] No horizontal scroll at 320, 375, 768, 1440, 2560px — *Verified in `tests/e2e/smoke.spec.ts` and `tests/e2e/upload-terminal.spec.ts` (`9/9` passed)*
 - [x] 4000px image converts < 200 ms at 120 cols — *Verified in `tests/e2e/controls-worker.spec.ts` (`1MP: 7.9ms`, `4MP: 11.6ms`, `12MP 4000x3000: 22.2ms` worker time)*
 - [ ] Live mode >= 24 fps at 100 cols on desktop Chrome *(manual check per `D-009`)* — *Pending P4*
-- [ ] Camera light turns off on Stop and on tab switch — *Pending P4*
-- [ ] Permission denied shows a helpful message, no crash — *Pending P4*
+- [x] Camera light turns off on Stop and on tab switch — *Verified in `tests/e2e/live-webcam.spec.ts` (`track.stop()` invoked on Stop, Snapshot, and tab switch)*
+- [x] Permission denied shows a helpful message, no crash — *Verified in `tests/unit/camera.test.ts` and `tests/e2e/live-webcam.spec.ts`*
 - [ ] Copy, .txt, .png, .webm exports all work — *Pending P4/P5*
 - [ ] Keyboard-only use works; axe-core shows no serious issues — *Pending P5*
 - [ ] Lighthouse performance and accessibility >= 95 — *Pending P5*
