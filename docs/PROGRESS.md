@@ -89,7 +89,7 @@
 - [x] Portrait and landscape photos keep correct proportions — *Verified in `tests/unit/convert.test.ts` (`0.5` aspect ratio, `300`-row cap) and `tests/e2e/upload-terminal.spec.ts`*
 - [x] No horizontal scroll at 320, 375, 768, 1440, 2560px — *Verified in `tests/e2e/smoke.spec.ts` and `tests/e2e/upload-terminal.spec.ts` (`9/9` passed)*
 - [x] 4000px image converts < 200 ms at 120 cols — *Verified in `tests/e2e/controls-worker.spec.ts` (`1MP: 7.9ms`, `4MP: 11.6ms`, `12MP 4000x3000: 22.2ms` worker time)*
-- [ ] Live mode >= 24 fps at 100 cols on desktop Chrome *(manual check per `D-009`)* — *Pending P4*
+- [ ] Live mode >= 24 fps at 100 cols on desktop Chrome *(manual check per `D-009`)* — *Integrated-browser attempt measured `17 fps` at `100` cols on 2026-12-11; physical-camera verification pending*
 - [x] Camera light turns off on Stop and on tab switch — *Verified in `tests/e2e/live-webcam.spec.ts` (`track.stop()` invoked on Stop, Snapshot, and tab switch)*
 - [x] Permission denied shows a helpful message, no crash — *Verified in `tests/unit/camera.test.ts` and `tests/e2e/live-webcam.spec.ts`*
 - [x] Copy, .txt, .png, .webm exports all work — *Verified in `tests/e2e/live-webcam.spec.ts` and `tests/e2e/export-a11y.spec.ts`*

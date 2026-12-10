@@ -19,7 +19,7 @@
 
 ## 3. EXACT next step
 - **Manual / hardware verification & deployment (optional):**
-  1. Run manual `>= 24 fps` live webcam check on a physical camera (`npm run dev` -> `Go live` -> `Start camera` at `100` cols per `D-009`).
+  1. Run manual `>= 24 fps` live webcam check on a physical camera (`npm run dev` -> `Go live` -> `Start camera` at `100` cols per `D-009`). Latest integrated-browser attempt measured `17 fps` at `100` cols on 2026-12-11, so a physical-device pass remains pending.
   2. Run Lighthouse Performance & Accessibility audit on a production build (`npm run build && npm run preview`) and cross-browser check on Firefox / Desktop Safari / iOS Safari.
   3. Add Git remote (`git remote add origin <url>`) and push `main` + tags (`git push -u origin main --tags`).
 
