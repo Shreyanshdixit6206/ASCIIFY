@@ -22,7 +22,7 @@
 | ID | Task | Status | Files | Verified by | Notes |
 | --- | --- | --- | --- | --- | --- |
 | P1-01 | Implement alpha compositing onto active terminal surface background and Rec. 709 luminance | DONE | `src/converter/luminance.ts` | `tests/unit/luminance.test.ts` (`5/5`) | Composite onto `#141416` dark / `#FFFFFF` light (`D-002`) |
-| P1-02 | Implement brightness, contrast, internal gamma, and invert tone adjustments | TODO | `src/converter/adjust.ts` | `tests/unit/adjust.test.ts` (planned) | Gamma internal only, default `1.0` (`D-008`) |
+| P1-02 | Implement brightness, contrast, internal gamma, and invert tone adjustments | DONE | `src/converter/adjust.ts` | `tests/unit/adjust.test.ts` (`6/6`) | Gamma internal only, default `1.0` (`D-008`) |
 | P1-03 | Implement all 6 built-in ramps, custom ramp dedup/validation, and density mapping | TODO | `src/converter/ramps.ts` | `tests/unit/ramps.test.ts` (planned) | `binary: "10 "` (`D-005`), theme-aware polarity (`D-001`) |
 | P1-04 | Implement aspect-corrected dimensions (`0.5` factor, max `300` rows) and full pure conversion pipeline | TODO | `src/converter/convert.ts` | `tests/unit/convert.test.ts` (planned) | Target `>= 90%` Vitest coverage on `src/converter/` |
 
