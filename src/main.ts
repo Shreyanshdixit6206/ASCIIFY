@@ -15,9 +15,33 @@ import './styles/layout.css';
 import './styles/terminal.css';
 import './styles/controls.css';
 
+import {
+  computeTargetDimensions,
+  convertGridToAscii,
+} from './converter/convert';
 import { createDefaultSettings } from './state';
-import { renderControlsShell } from './ui/controls';
-import { renderTerminalShell } from './ui/terminal';
+import { createControlsPanel } from './ui/controls';
+import { createDropzone } from './ui/dropzone';
+import { createTerminal } from './ui/terminal';
+
+/** Temporary P2 main-thread ImageBitmap -> ImageData converter (moved to Web Worker in P3-03). */
+function extractDownscaledImageData(
+  bitmap: ImageBitmap,
+  cols: number,
+  rows: number,
+): ImageData {
+  const canvas = document.createElement('canvas');
+  canvas.width = cols;
+  canvas.height = rows;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Canvas 2D context is unavailable.');
+  }
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bitmap, 0, 0, cols, rows);
+  return ctx.getImageData(0, 0, cols, rows);
+}
 
 function bootstrap(): void {
   const root = document.getElementById('app');
@@ -57,8 +81,42 @@ function bootstrap(): void {
   const terminalHost = document.createElement('div');
   terminalHost.className = 'workspace-terminal';
 
-  renderControlsShell(panelHost);
-  renderTerminalShell(terminalHost);
+  const terminal = createTerminal();
+  terminalHost.append(terminal.element);
+
+  const dropzone = createDropzone(
+    {
+      onImageDecoded: ({ bitmap, fileName }) => {
+        try {
+          const { cols, rows } = computeTargetDimensions(
+            bitmap.width,
+            bitmap.height,
+            settings.cols,
+          );
+          const imageData = extractDownscaledImageData(bitmap, cols, rows);
+          const result = convertGridToAscii(imageData, settings);
+          terminal.renderAscii({
+            text: result.text,
+            cols: result.cols,
+            rows: result.rows,
+            title: `~/asciify — ${fileName}`,
+            animate: true,
+          });
+        } catch {
+          terminal.renderError('Failed to process image pixels.');
+        } finally {
+          bitmap.close();
+        }
+      },
+      onError: (message) => {
+        terminal.renderError(message);
+      },
+    },
+    terminal.element,
+  );
+
+  const controlsPanel = createControlsPanel(dropzone.element);
+  panelHost.append(controlsPanel.element);
 
   workspace.append(panelHost, terminalHost);
   shell.append(header, workspace);

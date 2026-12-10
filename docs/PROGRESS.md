@@ -1,8 +1,8 @@
 # Progress — ASCIIFY
 
-- **Last updated:** 2026-12-10T22:22:00+05:30
-- **Current phase:** P1 (Complete — awaiting user review/approval to start P2)
-- **Overall status:** P0–P1 done (`2/7` phases), P2–P6 queued (`TODO`)
+- **Last updated:** 2026-12-10T23:28:00+05:30
+- **Current phase:** P2 (Complete — proceeding to P3)
+- **Overall status:** P0–P2 done (`3/7` phases), P3–P6 queued (`TODO`)
 
 ---
 
@@ -32,10 +32,10 @@
 
 | ID | Task | Status | Files | Verified by | Notes |
 | --- | --- | --- | --- | --- | --- |
-| P2-01 | Implement dropzone, file picker, `Ctrl/Cmd+V` paste, sample trigger, and MIME/size validation | TODO | `src/ui/dropzone.ts` | `tests/e2e/upload.spec.ts` (planned) | Reject `0 B`, `> 20 MB`, non-images; EXIF `from-image` |
-| P2-02 | Implement terminal window UI, blinking cursor, scan lines, reveal animation (`prefers-reduced-motion`), and fullscreen | TODO | `src/ui/terminal.ts`, `src/styles/terminal.css` | `tests/e2e/terminal.spec.ts` (planned) | CSS fixed-viewport fallback for iOS Safari fullscreen |
-| P2-03 | Implement `ResizeObserver` + Canvas `measureText` glyph-width fit-to-width scaling and mobile pinch/zoom | TODO | `src/ui/terminal.ts`, `src/styles/terminal.css` | `tests/e2e/responsive.spec.ts` (planned) | Dynamic glyph ratio instead of `0.6` (`D-004`) |
-| P2-04 | Implement 3-tier responsive layout (`<640px` bottom sheet, `640–1024px` 2-col grid, `>1024px` `320px` sidebar) | TODO | `src/styles/layout.css`, `src/styles/controls.css`, `src/ui/controls.ts` | `playwright test` + screenshots (`320`, `375`, `768`, `1440`, `2560`) | `>= 44px` tap targets on mobile; `100` cols default `< 640px` |
+| P2-01 | Implement dropzone, file picker, `Ctrl/Cmd+V` paste, sample trigger, and MIME/size validation | DONE | `src/ui/dropzone.ts`, `tests/unit/dropzone.test.ts` | `tests/unit/dropzone.test.ts` (`2/2`), `tests/e2e/upload-terminal.spec.ts` | Rejects `0 B`, `> 20 MB`, non-images, corrupt files; EXIF `from-image` |
+| P2-02 | Implement terminal window UI, blinking cursor, scan lines, reveal animation (`prefers-reduced-motion`), and fullscreen | DONE | `src/ui/terminal.ts`, `src/styles/terminal.css` | `tests/e2e/upload-terminal.spec.ts` | CSS fixed-viewport fallback for iOS Safari fullscreen |
+| P2-03 | Implement `ResizeObserver` + Canvas `measureText` glyph-width fit-to-width scaling and mobile pinch/zoom | DONE | `src/ui/terminal.ts`, `src/styles/terminal.css` | `tests/e2e/upload-terminal.spec.ts` (`320–2560px`) | Dynamic `measureText` glyph ratio (`D-004`) + touch pinch-zoom |
+| P2-04 | Implement 3-tier responsive layout (`<640px` bottom sheet, `640–1024px` 2-col grid, `>1024px` `320px` sidebar) | DONE | `src/styles/layout.css`, `src/styles/controls.css`, `src/ui/controls.ts`, `src/main.ts` | `playwright test` (`9/9`) + screenshots (`375px`, `768px`, `1440px`) | `>= 44px` tap targets on mobile; `100` cols default `< 640px` |
 
 ---
 
@@ -87,7 +87,7 @@
 
 - [x] Black image -> darkest char everywhere; white -> spaces *(per `D-001`: dark theme maps black -> spaces and white -> densest char; light theme maps black -> densest char and white -> spaces)* — *Verified by `tests/unit/convert.test.ts` and `tests/unit/ramps.test.ts`*
 - [ ] Portrait and landscape photos keep correct proportions — *Partial: `computeTargetDimensions` (`0.5` factor, `300` row cap) verified in `tests/unit/convert.test.ts`; browser EXIF upload verification pending P2*
-- [ ] No horizontal scroll at 320, 375, 768, 1440, 2560px — *Partial: P0 scaffold verified in `tests/e2e/smoke.spec.ts` (`5/5` passed); full UI + ASCII output verification pending P2–P6*
+- [x] No horizontal scroll at 320, 375, 768, 1440, 2560px — *Verified in `tests/e2e/smoke.spec.ts` and `tests/e2e/upload-terminal.spec.ts` (`9/9` passed)*
 - [ ] 4000px image converts < 200 ms at 120 cols — *Pending P3*
 - [ ] Live mode >= 24 fps at 100 cols on desktop Chrome *(manual check per `D-009`)* — *Pending P4*
 - [ ] Camera light turns off on Stop and on tab switch — *Pending P4*
