@@ -1,17 +1,37 @@
 /**
- * Adjustment controls panel, mobile bottom sheet, and upload section host.
+ * Adjustment controls panel, mobile bottom sheet, and upload/live section host.
  * Main exports: ControlsPanelController, createControlsPanel.
  * Implements PROJECT.md Sections 2, 5, 7, and 8.
  */
+import { MAX_COLS, MAX_LIVE_COLS, MIN_COLS } from '../converter/convert';
+import { isValidCustomRamp, type RampId } from '../converter/ramps';
+import type { AppSettings, SettingsStore } from '../state';
 
 export interface ControlsPanelController {
   readonly element: HTMLElement;
+  readonly tabsSlot: HTMLElement;
+  readonly sourceSlot: HTMLElement;
+  readonly exportSlot: HTMLElement;
   setSheetExpanded: (expanded: boolean) => void;
+  setLiveMode: (isLive: boolean) => void;
   destroy: () => void;
 }
 
-/** Creates the controls panel shell with mobile bottom-sheet drag/tap behavior. */
-export function createControlsPanel(uploadContent: HTMLElement): ControlsPanelController {
+const RAMP_OPTIONS: ReadonlyArray<{ readonly id: RampId; readonly label: string }> = [
+  { id: 'standard', label: 'Standard (@%#*+=-:. )' },
+  { id: 'detailed', label: 'Detailed (70 chars)' },
+  { id: 'blocks', label: 'Blocks (█▓▒░ )' },
+  { id: 'digits', label: 'Digits (8096532741 )' },
+  { id: 'letters', label: 'Letters (MWNBH...)' },
+  { id: 'binary', label: 'Binary (10 )' },
+  { id: 'custom', label: 'Custom...' },
+];
+
+/** Creates the controls panel with responsive bottom sheet, sliders, ramp selector, and reset. */
+export function createControlsPanel(
+  store: SettingsStore,
+  uploadContent: HTMLElement,
+): ControlsPanelController {
   const section = document.createElement('section');
   section.className = 'control-panel';
   section.setAttribute('aria-label', 'ASCII conversion controls');
@@ -35,33 +55,196 @@ export function createControlsPanel(uploadContent: HTMLElement): ControlsPanelCo
   const body = document.createElement('div');
   body.className = 'sheet-body';
 
-  const uploadGroup = document.createElement('div');
-  uploadGroup.className = 'panel-group';
-  uploadGroup.append(uploadContent);
+  const tabsSlot = document.createElement('div');
+  tabsSlot.className = 'panel-tabs-slot';
 
-  const controlsPlaceholderGroup = document.createElement('div');
-  controlsPlaceholderGroup.className = 'panel-group';
+  const sourceSlot = document.createElement('div');
+  sourceSlot.className = 'panel-group panel-source-slot';
+  sourceSlot.append(uploadContent);
 
-  const placeholderHeading = document.createElement('h2');
-  placeholderHeading.className = 'panel-section-title';
-  placeholderHeading.textContent = 'Adjustments';
+  // Adjustments grid
+  const controlsGroup = document.createElement('div');
+  controlsGroup.className = 'panel-group panel-adjustments';
 
-  const placeholderText = document.createElement('p');
-  placeholderText.className = 'panel-placeholder';
-  placeholderText.textContent = 'Width, ramp, contrast, brightness, and invert controls arrive in Phase 3.';
+  // Width (cols)
+  const colsRow = document.createElement('div');
+  colsRow.className = 'control-row';
+  const colsHeader = document.createElement('div');
+  colsHeader.className = 'control-header';
+  const colsLabel = document.createElement('label');
+  colsLabel.htmlFor = 'ctrl-cols';
+  colsLabel.textContent = 'Width';
+  const colsValue = document.createElement('span');
+  colsValue.className = 'control-value';
+  colsHeader.append(colsLabel, colsValue);
 
-  controlsPlaceholderGroup.append(placeholderHeading, placeholderText);
+  const colsInput = document.createElement('input');
+  colsInput.id = 'ctrl-cols';
+  colsInput.type = 'range';
+  colsInput.className = 'control-slider';
+  colsInput.min = String(MIN_COLS);
+  colsInput.max = String(MAX_COLS);
+  colsInput.step = '1';
+  colsInput.setAttribute('aria-label', 'Width in columns');
+  colsRow.append(colsHeader, colsInput);
+
+  // Character set select + custom field
+  const rampRow = document.createElement('div');
+  rampRow.className = 'control-row';
+  const rampLabel = document.createElement('label');
+  rampLabel.htmlFor = 'ctrl-ramp';
+  rampLabel.textContent = 'Character set';
+
+  const rampSelect = document.createElement('select');
+  rampSelect.id = 'ctrl-ramp';
+  rampSelect.className = 'control-select';
+  rampSelect.setAttribute('aria-label', 'Character set');
+  for (const opt of RAMP_OPTIONS) {
+    const option = document.createElement('option');
+    option.value = opt.id;
+    option.textContent = opt.label;
+    rampSelect.append(option);
+  }
+  rampRow.append(rampLabel, rampSelect);
+
+  const customRow = document.createElement('div');
+  customRow.className = 'control-row';
+  const customLabel = document.createElement('label');
+  customLabel.htmlFor = 'ctrl-custom-ramp';
+  customLabel.textContent = 'Custom characters (dark → light)';
+  const customInput = document.createElement('input');
+  customInput.id = 'ctrl-custom-ramp';
+  customInput.type = 'text';
+  customInput.className = 'control-input';
+  customInput.placeholder = '@#+-:. ';
+  customInput.setAttribute('aria-label', 'Custom character ramp');
+  const customHint = document.createElement('span');
+  customHint.className = 'control-hint';
+  customHint.textContent = 'Enter at least 2 unique characters (falling back to Standard).';
+  customHint.hidden = true;
+  customRow.append(customLabel, customInput, customHint);
+
+  // Contrast
+  const contrastRow = document.createElement('div');
+  contrastRow.className = 'control-row';
+  const contrastHeader = document.createElement('div');
+  contrastHeader.className = 'control-header';
+  const contrastLabel = document.createElement('label');
+  contrastLabel.htmlFor = 'ctrl-contrast';
+  contrastLabel.textContent = 'Contrast';
+  const contrastValue = document.createElement('span');
+  contrastValue.className = 'control-value';
+  contrastHeader.append(contrastLabel, contrastValue);
+
+  const contrastInput = document.createElement('input');
+  contrastInput.id = 'ctrl-contrast';
+  contrastInput.type = 'range';
+  contrastInput.className = 'control-slider';
+  contrastInput.min = '-100';
+  contrastInput.max = '100';
+  contrastInput.step = '1';
+  contrastInput.setAttribute('aria-label', 'Contrast');
+  contrastRow.append(contrastHeader, contrastInput);
+
+  // Brightness
+  const brightnessRow = document.createElement('div');
+  brightnessRow.className = 'control-row';
+  const brightnessHeader = document.createElement('div');
+  brightnessHeader.className = 'control-header';
+  const brightnessLabel = document.createElement('label');
+  brightnessLabel.htmlFor = 'ctrl-brightness';
+  brightnessLabel.textContent = 'Brightness';
+  const brightnessValue = document.createElement('span');
+  brightnessValue.className = 'control-value';
+  brightnessHeader.append(brightnessLabel, brightnessValue);
+
+  const brightnessInput = document.createElement('input');
+  brightnessInput.id = 'ctrl-brightness';
+  brightnessInput.type = 'range';
+  brightnessInput.className = 'control-slider';
+  brightnessInput.min = '-100';
+  brightnessInput.max = '100';
+  brightnessInput.step = '1';
+  brightnessInput.setAttribute('aria-label', 'Brightness');
+  brightnessRow.append(brightnessHeader, brightnessInput);
+
+  // Toggles row (Invert + P6 hooks)
+  const togglesRow = document.createElement('div');
+  togglesRow.className = 'control-toggles';
+
+  const invertLabel = document.createElement('label');
+  invertLabel.className = 'toggle-label';
+  invertLabel.htmlFor = 'ctrl-invert';
+  const invertInput = document.createElement('input');
+  invertInput.id = 'ctrl-invert';
+  invertInput.type = 'checkbox';
+  invertInput.className = 'toggle-checkbox';
+  const invertText = document.createElement('span');
+  invertText.textContent = 'Invert';
+  invertLabel.append(invertInput, invertText);
+
+  togglesRow.append(invertLabel);
+
+  // TODO(P6-04): Add Color, Edges, and Dither toggle checkboxes inside togglesRow.
+
+  // Action buttons row (Reset)
+  const actionRow = document.createElement('div');
+  actionRow.className = 'control-actions';
+  const resetBtn = document.createElement('button');
+  resetBtn.type = 'button';
+  resetBtn.className = 'btn btn-secondary control-reset-btn';
+  resetBtn.textContent = 'Reset settings';
+  resetBtn.setAttribute('aria-label', 'Reset settings');
+  actionRow.append(resetBtn);
+
+  controlsGroup.append(
+    colsRow,
+    rampRow,
+    customRow,
+    contrastRow,
+    brightnessRow,
+    togglesRow,
+    actionRow,
+  );
+
+  const exportSlot = document.createElement('div');
+  exportSlot.className = 'panel-group panel-export-slot';
 
   const privacy = document.createElement('p');
   privacy.className = 'panel-privacy';
   privacy.textContent = 'Processed on your device. Nothing is uploaded.';
 
-  body.append(uploadGroup, controlsPlaceholderGroup, privacy);
+  body.append(tabsSlot, sourceSlot, controlsGroup, exportSlot, privacy);
   section.append(handleBtn, body);
 
   let expanded = false;
   let dragStartY: number | null = null;
   let dragged = false;
+  let liveModeActive = false;
+
+  function syncFromSettings(settings: AppSettings): void {
+    const maxCols = liveModeActive ? MAX_LIVE_COLS : MAX_COLS;
+    colsInput.max = String(maxCols);
+    const effectiveCols = Math.min(maxCols, settings.cols);
+    colsInput.value = String(effectiveCols);
+    colsValue.textContent = `${effectiveCols} cols`;
+
+    rampSelect.value = settings.rampId;
+    customRow.hidden = settings.rampId !== 'custom';
+    if (customInput.value !== settings.customRamp) {
+      customInput.value = settings.customRamp;
+    }
+    customHint.hidden =
+      settings.rampId !== 'custom' || isValidCustomRamp(settings.customRamp);
+
+    contrastInput.value = String(settings.contrast);
+    contrastValue.textContent = String(settings.contrast);
+
+    brightnessInput.value = String(settings.brightness);
+    brightnessValue.textContent = String(settings.brightness);
+
+    invertInput.checked = settings.invert;
+  }
 
   function setSheetExpanded(next: boolean): void {
     expanded = next;
@@ -69,6 +252,33 @@ export function createControlsPanel(uploadContent: HTMLElement): ControlsPanelCo
     handleBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
     handleLabel.textContent = expanded ? 'Close controls' : 'Upload & controls';
   }
+
+  function setLiveMode(isLive: boolean): void {
+    liveModeActive = isLive;
+    syncFromSettings(store.get());
+  }
+
+  const onColsInput = (): void => {
+    store.update({ cols: Number(colsInput.value) });
+  };
+  const onRampChange = (): void => {
+    store.update({ rampId: rampSelect.value as RampId });
+  };
+  const onCustomInput = (): void => {
+    store.update({ customRamp: customInput.value });
+  };
+  const onContrastInput = (): void => {
+    store.update({ contrast: Number(contrastInput.value) });
+  };
+  const onBrightnessInput = (): void => {
+    store.update({ brightness: Number(brightnessInput.value) });
+  };
+  const onInvertChange = (): void => {
+    store.update({ invert: invertInput.checked });
+  };
+  const onResetClick = (): void => {
+    store.reset();
+  };
 
   const onHandleClick = (): void => {
     if (dragged) {
@@ -97,15 +307,41 @@ export function createControlsPanel(uploadContent: HTMLElement): ControlsPanelCo
     dragStartY = null;
   };
 
+  colsInput.addEventListener('input', onColsInput);
+  rampSelect.addEventListener('change', onRampChange);
+  customInput.addEventListener('input', onCustomInput);
+  contrastInput.addEventListener('input', onContrastInput);
+  brightnessInput.addEventListener('input', onBrightnessInput);
+  invertInput.addEventListener('change', onInvertChange);
+  resetBtn.addEventListener('click', onResetClick);
+
   handleBtn.addEventListener('click', onHandleClick);
   handleBtn.addEventListener('pointerdown', onPointerDown);
   window.addEventListener('pointermove', onPointerMove);
   window.addEventListener('pointerup', onPointerUp);
 
+  const unsubscribe = store.subscribe((next) => {
+    syncFromSettings(next);
+  });
+
+  syncFromSettings(store.get());
+
   return {
     element: section,
+    tabsSlot,
+    sourceSlot,
+    exportSlot,
     setSheetExpanded,
+    setLiveMode,
     destroy: () => {
+      unsubscribe();
+      colsInput.removeEventListener('input', onColsInput);
+      rampSelect.removeEventListener('change', onRampChange);
+      customInput.removeEventListener('input', onCustomInput);
+      contrastInput.removeEventListener('input', onContrastInput);
+      brightnessInput.removeEventListener('input', onBrightnessInput);
+      invertInput.removeEventListener('change', onInvertChange);
+      resetBtn.removeEventListener('click', onResetClick);
       handleBtn.removeEventListener('click', onHandleClick);
       handleBtn.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
@@ -113,6 +349,3 @@ export function createControlsPanel(uploadContent: HTMLElement): ControlsPanelCo
     },
   };
 }
-
-// TODO(P3-02): Render width, charset/custom, contrast, brightness, invert, and reset controls.
-// TODO(P6-04): Add color, edges, and dither toggles.

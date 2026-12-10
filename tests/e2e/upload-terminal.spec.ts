@@ -112,12 +112,16 @@ test.describe('Phase 2 — Upload, Terminal & Responsive Layout', () => {
     // Fullscreen toggle
     const fsBtn = page.getByRole('button', { name: /fullscreen/i });
     await fsBtn.click();
-    const isFs = await page.evaluate(
-      () =>
-        document.fullscreenElement !== null ||
-        document.querySelector('.terminal-window')?.classList.contains('is-fullscreen') === true,
-    );
-    expect(isFs).toBe(true);
+    await expect
+      .poll(async () =>
+        page.evaluate(
+          () =>
+            document.fullscreenElement !== null ||
+            document.querySelector('.terminal-window')?.classList.contains('is-fullscreen') ===
+              true,
+        ),
+      )
+      .toBe(true);
   });
 
   test('supports clipboard paste upload and mobile >=44px tap targets', async ({ page }) => {

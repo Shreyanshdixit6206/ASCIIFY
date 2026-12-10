@@ -2,23 +2,19 @@
 
 ## 1. Last session summary
 - **Date:** 2026-12-10
-- **Phase:** P2 (Upload Interface, Terminal UI & Responsive Layout — Complete)
+- **Phase:** P3 (Controls, Web Worker & State Persistence — Complete)
 - **What was done:**
-  - Finalized P1 commit (`92426d4`) and tagged `phase-1-done`.
-  - `P2-01`: Built `src/ui/dropzone.ts` with drag-and-drop (on dropzone and terminal), file picker, global `Ctrl/Cmd+V` paste, `"Try sample image"` button, `validateImageFile()` (`0 B`, `> 20 MB`, MIME check), and `decodeImageFile()` (`createImageBitmap` with `{ imageOrientation: 'from-image' }` and fallback), plus `tests/unit/dropzone.test.ts` (`2/2` passed).
-  - `P2-02` & `P2-03`: Built `src/ui/terminal.ts` and `src/styles/terminal.css` with 3-dot header, dynamic title, blinking `--accent` block cursor, optional faint scanlines (disabled under `prefers-reduced-motion`), line-by-line `rAF` reveal animation, in-terminal error rendering, `ResizeObserver` + Canvas `measureText` glyph-ratio fit-to-width scaling (`D-004`), zoom controls + two-finger pinch-zoom, and fullscreen toggle with iOS CSS fixed-viewport fallback.
-  - `P2-04`: Implemented 3-tier responsive layout in `src/styles/layout.css`, `src/styles/controls.css`, and `src/ui/controls.ts` (`<640px` bottom sheet with drag handle & `>=44px` tap targets, `640–1024px` 2-col grid, `>1024px` `320px` sidebar), wired temporary P2 main-thread conversion in `src/main.ts`, and verified in `tests/e2e/upload-terminal.spec.ts` + screenshots at `375px`, `768px`, `1440px`.
+  - `P3-01`: Implemented `sanitizeSettings()`, `createSettingsStore()`, bounds clamping, subscriber updates, and `localStorage` persistence in `src/state.ts` with `tests/unit/state.test.ts` (`3/3` passed).
+  - `P3-02`: Implemented full controls panel in `src/ui/controls.ts` and `src/styles/controls.css` (width slider `40–300`, character set select + custom field with inline validation hint, contrast, brightness, invert toggle, reset button).
+  - `P3-03` & `P3-04`: Implemented `src/worker.ts` using a single reusable `OffscreenCanvas` (`willReadFrequently: true`), `requestId` tracking, and `AsciiWorkerClient` in `src/main.ts` with stale-response discarding, automatic worker restart on crash (`D-003`), main-thread fallback if `OffscreenCanvas` is absent, and `16 ms` debounced live preview.
+  - Verified performance benchmark in `tests/e2e/controls-worker.spec.ts` (`4000x3000` `12 MP` converted in `19.7–22.2 ms` inside worker at `120` cols).
 
 ## 2. Current state
 - **Typecheck (`tsc --noEmit`):** Passing (`0` errors).
-- **Build (`vite build`):** Passing (`22` modules transformed, built in `298ms`).
-- **Unit tests (`vitest run`):** `6` files, `28/28` tests passing.
-- **E2E tests (`playwright test`):** `2` files, `9/9` tests passing across `320px`, `375px`, `768px`, `1440px`, and `2560px`.
-- **Git state:** Clean working tree on `main`, tagged `phase-2-done`.
+- **Build (`vite build`):** Passing (`dist/assets/worker-*.js` bundled cleanly).
+- **Unit tests (`vitest run`):** `7` files, `31/31` tests passing.
+- **E2E tests (`playwright test`):** `3` files, `12/12` tests passing.
+- **Git state:** Clean working tree on `main`, tagged `phase-3-done`.
 
 ## 3. EXACT next step
-- **Begin Phase 3 (`P3-01` .. `P3-04`):**
-  - `P3-01`: Implement typed `AppSettings` store with bounds clamping, subscriber notifications, and `localStorage` persistence in `src/state.ts` + `tests/unit/state.test.ts`.
-  - `P3-02`: Implement full adjustment controls in `src/ui/controls.ts` (width `40–300`, charset select + custom input, contrast `-100..100`, brightness `-100..100`, invert toggle, reset button).
-  - `P3-03`: Implement `src/worker.ts` with single reusable `OffscreenCanvas`, `requestId` stale-result guard, and error/crash recovery (`D-003`).
-  - `P3-04`: Wire `16 ms` debounced live preview in `src/main.ts` and benchmark `< 200 ms` conversion for `4000px` image at `120` cols.
+- **Begin Phase 4 (`P4-01` .. `P4-04`):** Live Webcam Mode (`tabs.ts`, `live/camera.ts`, `live/loop.ts`, `live/recorder.ts`, snapshot, error states, and Chromium fake-media E2E tests).

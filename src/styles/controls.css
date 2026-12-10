@@ -18,17 +18,22 @@
   gap: var(--space-4);
 }
 
+.panel-tabs-slot:empty,
+.panel-export-slot:empty {
+  display: none;
+}
+
+.panel-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
 .panel-section-title {
   margin: 0;
   font-size: 13px;
   font-weight: 600;
   color: var(--text);
-}
-
-.panel-placeholder {
-  margin: 0;
-  font-size: 13px;
-  color: var(--muted);
 }
 
 .panel-privacy {
@@ -76,6 +81,99 @@
   color: var(--muted);
 }
 
+/* Form controls */
+.control-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.control-row[hidden] {
+  display: none;
+}
+
+.control-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 13px;
+}
+
+.control-header label,
+.control-row > label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.control-value {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.control-slider {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+  height: 28px;
+  margin: 0;
+}
+
+.control-select,
+.control-input {
+  width: 100%;
+  min-height: 38px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  border: var(--border-width) solid var(--border);
+  background-color: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.control-input {
+  font-family: var(--font-mono);
+}
+
+.control-hint {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.control-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.toggle-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+  min-height: 36px;
+}
+
+.toggle-checkbox {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.control-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.control-reset-btn {
+  width: 100%;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;
@@ -92,6 +190,11 @@
 
 .btn:hover {
   border-color: var(--muted);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .btn-primary {
@@ -160,7 +263,11 @@
   }
 
   .btn,
-  .dropzone {
+  .dropzone,
+  .control-select,
+  .control-input,
+  .toggle-label,
+  .control-slider {
     min-height: 44px;
   }
 }
@@ -174,6 +281,8 @@
     align-items: start;
   }
 
+  .panel-tabs-slot,
+  .panel-export-slot,
   .panel-privacy {
     grid-column: 1 / -1;
   }

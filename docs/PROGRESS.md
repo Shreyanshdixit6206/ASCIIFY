@@ -1,8 +1,8 @@
 # Progress — ASCIIFY
 
-- **Last updated:** 2026-12-10T23:28:00+05:30
-- **Current phase:** P2 (Complete — proceeding to P3)
-- **Overall status:** P0–P2 done (`3/7` phases), P3–P6 queued (`TODO`)
+- **Last updated:** 2026-12-10T23:34:00+05:30
+- **Current phase:** P3 (Complete — proceeding to P4)
+- **Overall status:** P0–P3 done (`4/7` phases), P4–P6 queued (`TODO`)
 
 ---
 
@@ -43,10 +43,10 @@
 
 | ID | Task | Status | Files | Verified by | Notes |
 | --- | --- | --- | --- | --- | --- |
-| P3-01 | Implement typed `AppSettings` store with bounds clamping and `localStorage` persistence | TODO | `src/state.ts` | `tests/unit/state.test.ts` (planned) | Default `100` cols `< 640px`, `120` cols `>= 640px` (`D-004`) |
-| P3-02 | Implement controls panel (width `40–300`, charset select + custom input, contrast, brightness, invert, reset) | TODO | `src/ui/controls.ts`, `src/styles/controls.css` | `tests/e2e/controls.spec.ts` (planned) | Mobile bottom-sheet drag/toggle behavior |
-| P3-03 | Implement Web Worker with reusable `OffscreenCanvas`, `requestId` stale-result guard, and crash recovery | TODO | `src/worker.ts`, `src/main.ts` | `tests/e2e/worker.spec.ts` (planned) | Discard stale results; restart crashed worker (`D-003`) |
-| P3-04 | Wire `16 ms` debounced live preview and verify `< 200 ms` conversion for `4000px` image at `120` cols | TODO | `src/main.ts` | `tests/e2e/performance.spec.ts` (planned) | Log conversion timing for `1 MP`, `4 MP`, `12 MP` |
+| P3-01 | Implement typed `AppSettings` store with bounds clamping and `localStorage` persistence | DONE | `src/state.ts`, `tests/unit/state.test.ts` | `tests/unit/state.test.ts` (`3/3`), `tests/e2e/controls-worker.spec.ts` | Default `100` cols `< 640px`, `120` cols `>= 640px` (`D-004`) |
+| P3-02 | Implement controls panel (width `40–300`, charset select + custom input, contrast, brightness, invert, reset) | DONE | `src/ui/controls.ts`, `src/styles/controls.css` | `tests/e2e/controls-worker.spec.ts` | Mobile bottom-sheet drag/toggle behavior + inline custom hint |
+| P3-03 | Implement Web Worker with reusable `OffscreenCanvas`, `requestId` stale-result guard, and crash recovery | DONE | `src/worker.ts`, `src/main.ts` | `tests/e2e/controls-worker.spec.ts` | Discards stale results; restarts crashed worker (`D-003`) |
+| P3-04 | Wire `16 ms` debounced live preview and verify `< 200 ms` conversion for `4000px` image at `120` cols | DONE | `src/main.ts` | `tests/e2e/controls-worker.spec.ts` | `1MP: 7.9ms`, `4MP: 11.6ms`, `12MP (4000px): 22.2ms` in worker |
 
 ---
 
@@ -88,7 +88,7 @@
 - [x] Black image -> darkest char everywhere; white -> spaces *(per `D-001`: dark theme maps black -> spaces and white -> densest char; light theme maps black -> densest char and white -> spaces)* — *Verified by `tests/unit/convert.test.ts` and `tests/unit/ramps.test.ts`*
 - [ ] Portrait and landscape photos keep correct proportions — *Partial: `computeTargetDimensions` (`0.5` factor, `300` row cap) verified in `tests/unit/convert.test.ts`; browser EXIF upload verification pending P2*
 - [x] No horizontal scroll at 320, 375, 768, 1440, 2560px — *Verified in `tests/e2e/smoke.spec.ts` and `tests/e2e/upload-terminal.spec.ts` (`9/9` passed)*
-- [ ] 4000px image converts < 200 ms at 120 cols — *Pending P3*
+- [x] 4000px image converts < 200 ms at 120 cols — *Verified in `tests/e2e/controls-worker.spec.ts` (`1MP: 7.9ms`, `4MP: 11.6ms`, `12MP 4000x3000: 22.2ms` worker time)*
 - [ ] Live mode >= 24 fps at 100 cols on desktop Chrome *(manual check per `D-009`)* — *Pending P4*
 - [ ] Camera light turns off on Stop and on tab switch — *Pending P4*
 - [ ] Permission denied shows a helpful message, no crash — *Pending P4*
