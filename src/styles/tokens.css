@@ -1,0 +1,41 @@
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0B0B0C;
+  --surface: #141416;
+  --border: #26262A;
+  --text: #EDEDED;
+  --muted: #8A8A8E;
+  --accent: #4ADE80;
+  --accent-contrast: #0B0B0C;
+  --shadow-terminal: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #FAFAF9;
+  --surface: #FFFFFF;
+  --border: #E7E5E4;
+  --text: #1C1917;
+  --muted: #78716C;
+  --accent: #16A34A;
+  --accent-contrast: #FFFFFF;
+  --shadow-terminal: 0 12px 32px rgba(28, 25, 23, 0.08);
+}
+
+:root {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  --radius: 12px;
+  --radius-sm: 8px;
+  --border-width: 1px;
+}

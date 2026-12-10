@@ -1,0 +1,107 @@
+# Progress — ASCIIFY
+
+- **Last updated:** 2026-12-10T22:08:00+05:30
+- **Current phase:** P0 (Complete — awaiting user review/approval to start P1)
+- **Overall status:** P0 done (`100%`), P1–P6 queued (`TODO`)
+
+---
+
+## Phase P0 — Project Scaffolding
+
+| ID | Task | Status | Files | Verified by | Notes |
+| --- | --- | --- | --- | --- | --- |
+| P0-01 | Initialize Vite + strict TS + Vitest + Playwright configs | DONE | `package.json`, `tsconfig.json`, `vite.config.ts`, `playwright.config.ts`, `.gitignore`, `index.html`, `src/vite-env.d.ts` | `npm run typecheck`, `npm run build` | Uses `vite preview` in `playwright.config.ts` (`D-010`) |
+| P0-02 | Add dark/light design tokens, base styles, and bundled `@fontsource` Inter & JetBrains Mono | DONE | `src/styles/tokens.css`, `src/styles/base.css`, `src/styles/layout.css`, `src/styles/terminal.css`, `src/styles/controls.css` | `vite build`, Chromium `document.fonts.ready` (`3` fonts loaded) | Local WOFF/WOFF2 bundles (`D-007`) |
+| P0-03 | Create folder structure stubs, P0 UI shell, sample asset, and smoke tests | DONE | `src/main.ts`, `src/state.ts`, `src/worker.ts`, `src/converter/*.ts`, `src/live/*.ts`, `src/ui/*.ts`, `public/sample.jpg`, `tests/unit/smoke.test.ts`, `tests/e2e/smoke.spec.ts` | `vitest run` (`3/3`), `playwright test` (`5/5`), manual screenshots (`375px`, `768px`, `1440px`) | Stubs marked with `TODO(P...)` breadcrumbs |
+| P0-04 | Set up tool-independent handoff & documentation system | DONE | `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, `docs/PROGRESS.md`, `docs/DECISIONS.md`, `docs/HANDOFF.md`, `docs/ARCHITECTURE.md` | `npm run typecheck`, `npm run build`, `vitest run`, `playwright test` | Includes code header breadcrumbs in `src/*` |
+
+---
+
+## Phase P1 — Core ASCII Converter
+
+| ID | Task | Status | Files | Verified by | Notes |
+| --- | --- | --- | --- | --- | --- |
+| P1-01 | Implement alpha compositing onto active terminal surface background and Rec. 709 luminance | TODO | `src/converter/luminance.ts` | `tests/unit/luminance.test.ts` (planned) | Composite onto `#141416` dark / `#FFFFFF` light (`D-002`) |
+| P1-02 | Implement brightness, contrast, internal gamma, and invert tone adjustments | TODO | `src/converter/adjust.ts` | `tests/unit/adjust.test.ts` (planned) | Gamma internal only, default `1.0` (`D-008`) |
+| P1-03 | Implement all 6 built-in ramps, custom ramp dedup/validation, and density mapping | TODO | `src/converter/ramps.ts` | `tests/unit/ramps.test.ts` (planned) | `binary: "10 "` (`D-005`), theme-aware polarity (`D-001`) |
+| P1-04 | Implement aspect-corrected dimensions (`0.5` factor, max `300` rows) and full pure conversion pipeline | TODO | `src/converter/convert.ts` | `tests/unit/convert.test.ts` (planned) | Target `>= 90%` Vitest coverage on `src/converter/` |
+
+---
+
+## Phase P2 — Upload Interface, Terminal UI & Responsive Layout
+
+| ID | Task | Status | Files | Verified by | Notes |
+| --- | --- | --- | --- | --- | --- |
+| P2-01 | Implement dropzone, file picker, `Ctrl/Cmd+V` paste, sample trigger, and MIME/size validation | TODO | `src/ui/dropzone.ts` | `tests/e2e/upload.spec.ts` (planned) | Reject `0 B`, `> 20 MB`, non-images; EXIF `from-image` |
+| P2-02 | Implement terminal window UI, blinking cursor, scan lines, reveal animation (`prefers-reduced-motion`), and fullscreen | TODO | `src/ui/terminal.ts`, `src/styles/terminal.css` | `tests/e2e/terminal.spec.ts` (planned) | CSS fixed-viewport fallback for iOS Safari fullscreen |
+| P2-03 | Implement `ResizeObserver` + Canvas `measureText` glyph-width fit-to-width scaling and mobile pinch/zoom | TODO | `src/ui/terminal.ts`, `src/styles/terminal.css` | `tests/e2e/responsive.spec.ts` (planned) | Dynamic glyph ratio instead of `0.6` (`D-004`) |
+| P2-04 | Implement 3-tier responsive layout (`<640px` bottom sheet, `640–1024px` 2-col grid, `>1024px` `320px` sidebar) | TODO | `src/styles/layout.css`, `src/styles/controls.css`, `src/ui/controls.ts` | `playwright test` + screenshots (`320`, `375`, `768`, `1440`, `2560`) | `>= 44px` tap targets on mobile; `100` cols default `< 640px` |
+
+---
+
+## Phase P3 — Controls, Web Worker & State Persistence
+
+| ID | Task | Status | Files | Verified by | Notes |
+| --- | --- | --- | --- | --- | --- |
+| P3-01 | Implement typed `AppSettings` store with bounds clamping and `localStorage` persistence | TODO | `src/state.ts` | `tests/unit/state.test.ts` (planned) | Default `100` cols `< 640px`, `120` cols `>= 640px` (`D-004`) |
+| P3-02 | Implement controls panel (width `40–300`, charset select + custom input, contrast, brightness, invert, reset) | TODO | `src/ui/controls.ts`, `src/styles/controls.css` | `tests/e2e/controls.spec.ts` (planned) | Mobile bottom-sheet drag/toggle behavior |
+| P3-03 | Implement Web Worker with reusable `OffscreenCanvas`, `requestId` stale-result guard, and crash recovery | TODO | `src/worker.ts`, `src/main.ts` | `tests/e2e/worker.spec.ts` (planned) | Discard stale results; restart crashed worker (`D-003`) |
+| P3-04 | Wire `16 ms` debounced live preview and verify `< 200 ms` conversion for `4000px` image at `120` cols | TODO | `src/main.ts` | `tests/e2e/performance.spec.ts` (planned) | Log conversion timing for `1 MP`, `4 MP`, `12 MP` |
+
+---
+
+## Phase P4 — Live Webcam Mode
+
+| ID | Task | Status | Files | Verified by | Notes |
+| --- | --- | --- | --- | --- | --- |
+| P4-01 | Implement `[Upload]` / `[Go live]` tabs and device privacy notice | TODO | `src/ui/tabs.ts`, `src/main.ts` | `tests/e2e/live.spec.ts` (planned) | `"Processed on your device. Nothing is uploaded."` |
+| P4-02 | Implement `getUserMedia` lifecycle, front/back switch, error handling, and strict track teardown | TODO | `src/live/camera.ts` | `tests/e2e/live.spec.ts` (planned) | Stop tracks on Stop, tab switch, `visibilitychange`, `pagehide` |
+| P4-03 | Implement `rVFC`/`rAF` frame loop, 1-in-flight back-pressure, FPS cap (`15/24/30`), mirror, title FPS, and `<12 FPS` auto-degrade | TODO | `src/live/loop.ts`, `src/ui/controls.ts` | `tests/e2e/live.spec.ts` + manual 24 fps check (`D-009`) | Chromium fake-media flags in E2E; live cols capped at `160` |
+| P4-04 | Implement Snapshot to Image mode and Canvas `MediaRecorder` recording (`.webm` with `.mp4` fallback, max `15 s`) | TODO | `src/live/recorder.ts`, `src/main.ts` | `tests/e2e/live.spec.ts` (planned) | File extension matches recorded format (`D-006`) |
+
+---
+
+## Phase P5 — Export, Theme, Shortcuts & Accessibility Polish
+
+| ID | Task | Status | Files | Verified by | Notes |
+| --- | --- | --- | --- | --- | --- |
+| P5-01 | Implement accessible toast notifications and Clipboard copy (`"Copied"` toast) | TODO | `src/ui/toast.ts`, `src/ui/export.ts` | `tests/e2e/export.spec.ts` (planned) | Synchronous user-gesture `writeText` for iOS Safari |
+| P5-02 | Implement `.txt` download and theme-colored `.png` canvas export | TODO | `src/ui/export.ts` | `tests/e2e/export.spec.ts` (planned) | Verify `.webm`/`.mp4` export polish as well |
+| P5-03 | Implement dark/light theme toggle (`prefers-color-scheme`) and guarded keyboard shortcuts (`C`, `S`, `I`, `L`, `Esc`) | TODO | `src/main.ts`, `src/state.ts`, `src/ui/controls.ts` | `tests/e2e/accessibility.spec.ts` (planned) | Theme flips ink polarity automatically (`D-001`) |
+| P5-04 | Accessibility audit (`axe-core`), keyboard-only flow, reduced-motion, and Lighthouse `>= 95` verification | TODO | `tests/e2e/accessibility.spec.ts` | `axe-core` scan + Lighthouse report | Zero serious/critical violations; error/loading polish |
+
+---
+
+## Phase P6 — Advanced Conversion Modes
+
+| ID | Task | Status | Files | Verified by | Notes |
+| --- | --- | --- | --- | --- | --- |
+| P6-01 | Implement Sobel edge detection (`/ \ | _ -`) with unit tests | TODO | `src/converter/edges.ts`, `tests/unit/edges.test.ts` | `vitest run` (planned) | Skipped above `120` cols in live mode |
+| P6-02 | Implement Floyd–Steinberg dithering with unit tests | TODO | `src/converter/dither.ts`, `tests/unit/dither.test.ts` | `vitest run` (planned) | Skipped above `120` cols in live mode |
+| P6-03 | Implement Color ASCII mode (`colors?: Uint8ClampedArray`) in converter, worker, `<canvas>` terminal renderer, live mode, and PNG export | TODO | `src/converter/convert.ts`, `src/worker.ts`, `src/ui/terminal.ts`, `src/ui/export.ts` | `tests/unit/convert.test.ts`, `tests/e2e/modes.spec.ts` | Single canvas draw per frame (no per-char DOM spans) |
+| P6-04 | Wire Color, Edges, and Dither toggles in controls & run full acceptance + visual regression suite | TODO | `src/ui/controls.ts`, `src/state.ts`, `tests/e2e/visual.spec.ts` | Full Vitest (`>= 90%` converter coverage) + Playwright suite | Complete Section 10 Acceptance Checklist |
+
+---
+
+## Acceptance Checklist (from `PROJECT.md` Section 10)
+
+- [ ] Black image -> darkest char everywhere; white -> spaces *(per `D-001`: dark theme maps black -> spaces and white -> densest char; light theme maps black -> densest char and white -> spaces)* — *Pending P1*
+- [ ] Portrait and landscape photos keep correct proportions — *Pending P1/P2*
+- [ ] No horizontal scroll at 320, 375, 768, 1440, 2560px — *Partial: P0 scaffold verified in `tests/e2e/smoke.spec.ts` (`5/5` passed); full UI + ASCII output verification pending P2–P6*
+- [ ] 4000px image converts < 200 ms at 120 cols — *Pending P3*
+- [ ] Live mode >= 24 fps at 100 cols on desktop Chrome *(manual check per `D-009`)* — *Pending P4*
+- [ ] Camera light turns off on Stop and on tab switch — *Pending P4*
+- [ ] Permission denied shows a helpful message, no crash — *Pending P4*
+- [ ] Copy, .txt, .png, .webm exports all work — *Pending P4/P5*
+- [ ] Keyboard-only use works; axe-core shows no serious issues — *Pending P5*
+- [ ] Lighthouse performance and accessibility >= 95 — *Pending P5*
+- [ ] Works in Chrome, Firefox, Safari desktop and iOS Safari — *Pending P5/P6*
+
+---
+
+## Known Issues / Bugs
+
+| ID | Description | Severity | File | Status |
+| --- | --- | --- | --- | --- |
+| KI-001 | On Windows inside the sandbox, Playwright `webServer` launching Vite dev server (`vite`) hangs during process-tree teardown; `playwright.config.ts` uses `vite preview` instead, and running `vite preview` explicitly around `playwright test` exits cleanly. | Low | `playwright.config.ts` | Mitigated (`D-010`) |
+| KI-002 | On Windows with PowerShell execution policy enabled, `npm` / `npx` `.ps1` shims fail unless invoked via `npm.cmd` / `npx.cmd`. | Low | `AGENTS.md` | Documented |
